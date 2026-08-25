@@ -1,46 +1,38 @@
 import type { ID, Money, Timestamp } from "@/types/common";
 
-// ─── Enums ───────────────────────────────────────────────────────────────────
-
-export enum ExpenseCategory {
-  OPERATIONAL = "operational",
-  PURCHASE = "purchase",
-  SALARY = "salary",
-  UTILITY = "utility",
-  OTHER = "other",
-}
-
 // ─── Entities ─────────────────────────────────────────────────────────────────
 
 export interface Expense {
   id: ID;
-  cashSessionId: ID | null;
-  category: ExpenseCategory;
-  description: string;
-  /** Amount in Rupiah (integer) */
+  categoryId: ID;
   amount: Money;
-  notes: string | null;
+  description: string;
+  createdBy: ID;
   createdAt: Timestamp;
-  updatedAt: Timestamp;
 }
 
 // ─── Input Types ──────────────────────────────────────────────────────────────
 
 export interface CreateExpenseInput {
-  cashSessionId?: ID | null;
-  category: ExpenseCategory;
-  description: string;
+  categoryId: ID;
   amount: Money;
-  notes?: string | null;
+  description: string;
+  createdBy: ID;
 }
 
 // ─── Filter Types ─────────────────────────────────────────────────────────────
 
 export interface ExpenseFilter {
-  cashSessionId?: ID;
-  category?: ExpenseCategory;
+  categoryId?: ID;
+  createdBy?: ID;
   dateFrom?: string;
   dateTo?: string;
   page?: number;
   pageSize?: number;
+}
+
+export interface ExpenseCategory {
+  id: number;
+  name: string;
+  createdAt: Timestamp;
 }

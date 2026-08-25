@@ -48,8 +48,9 @@ import { ConfirmDialog } from "@/components/feedback/confirm-dialog";
 import { expenseService } from "@/services/expenses/expense.service";
 import { cashService } from "@/services/cash/cash.service";
 import { useAuthStore } from "@/stores/auth.store";
-import { ExpenseCategory, type Expense } from "@/domain/expenses/types";
+import type { Expense, ExpenseCategory } from "@/domain/expenses/types";
 import { CashSessionStatus, type CashSession } from "@/domain/cash/types";
+
 
 function formatRupiah(amount: number): string {
   return new Intl.NumberFormat("id-ID", {
@@ -66,27 +67,28 @@ export default function ExpensesPage() {
   const [expenses, setExpenses] = React.useState<
     (Expense & { categoryName?: string; userName?: string })[]
   >([]);
+  const [categories, setCategories] = React.useState<ExpenseCategory[]>([]);
+  
   const [sessions, setSessions] = React.useState<
-    (CashSession & { userName?: string; expectedCash?: number | null })[]
+  (CashSession & { userName?: string })[]
   >([]);
   const [activeSession, setActiveSession] = React.useState<
-    (CashSession & { userName?: string; expectedCash?: number | null }) | null
+    (CashSession & { userName?: string }) | null
   >(null);
   const [liveTotals, setLiveTotals] = React.useState({
     totalSales: 0,
     totalExpenses: 0,
-    expectedCash: 0,
+    expectedBalance: 0,
   });
   const [isLoading, setIsLoading] = React.useState(true);
 
   // Expense Form State
   const [isExpenseFormOpen, setIsExpenseFormOpen] = React.useState(false);
   const [expenseData, setExpenseData] = React.useState({
-    category: ExpenseCategory.OPERATIONAL,
+    categoryId: 1,
     categoryName: "Operasional Toko",
     description: "",
     amount: 0,
-    notes: "",
   });
   const [deletingExpense, setDeletingExpense] = React.useState<Expense | null>(null);
 
@@ -104,19 +106,22 @@ export default function ExpensesPage() {
 
   const loadData = React.useCallback(async () => {
     try {
-      const [expRes, sessRes, actSess] = await Promise.all([
+      const [expRes, sessRes, actSess, categories] = await Promise.all([
         expenseService.getExpenses({ pageSize: 100 }),
         cashService.getAllSessions(),
         session?.userId ? cashService.getActiveSession(session.userId) : null,
+        expenseService.getCategoriesExpense(),
       ]);
+
       setExpenses(expRes.data);
       setSessions(sessRes.data);
       setActiveSession(actSess);
+      setCategories(categories);
 
       if (actSess) {
         const live = await cashService.getSessionLiveTotals(actSess.id);
         setLiveTotals(live);
-        setClosingBalance(live.expectedCash);
+        setClosingBalance(live.expectedBalance);
       }
     } catch (err) {
       toast.error("Gagal memuat data kas & biaya");
@@ -130,21 +135,24 @@ export default function ExpensesPage() {
     let active = true;
     async function init() {
       try {
-        const [expRes, sessRes, actSess] = await Promise.all([
+        const [expRes, sessRes, actSess, categories] = await Promise.all([
           expenseService.getExpenses({ pageSize: 100 }),
           cashService.getAllSessions(),
           session?.userId ? cashService.getActiveSession(session.userId) : null,
+          expenseService.getCategoriesExpense(),
         ]);
+
         if (!active) return;
         setExpenses(expRes.data);
         setSessions(sessRes.data);
         setActiveSession(actSess);
+        setCategories(categories);
 
         if (actSess) {
           const live = await cashService.getSessionLiveTotals(actSess.id);
           if (!active) return;
           setLiveTotals(live);
-          setClosingBalance(live.expectedCash);
+          setClosingBalance(live.expectedBalance);
         }
       } catch (err) {
         if (!active) return;
@@ -175,13 +183,11 @@ export default function ExpensesPage() {
     setIsSubmitting(true);
     try {
       const res = await expenseService.createExpense({
-        category: expenseData.category,
+        categoryId: expenseData.categoryId,
         categoryName: expenseData.categoryName,
         description: expenseData.description,
         amount: expenseData.amount,
-        notes: expenseData.notes || null,
-        userId: session?.userId ?? 1,
-        cashSessionId: activeSession?.id ?? null,
+        createdBy: session?.userId ?? 1,
       });
 
       if (!res.success) {
@@ -192,11 +198,10 @@ export default function ExpensesPage() {
       toast.success("Pengeluaran berhasil dicatat!");
       setIsExpenseFormOpen(false);
       setExpenseData({
-        category: ExpenseCategory.OPERATIONAL,
+        categoryId: 1,
         categoryName: "Operasional Toko",
         description: "",
         amount: 0,
-        notes: "",
       });
       loadData();
     } catch (err) {
@@ -236,9 +241,8 @@ export default function ExpensesPage() {
     setIsSubmitting(true);
     try {
       const res = await cashService.openSession({
-        cashierId: session?.userId ?? 1,
+        userId: session?.userId ?? 1,
         openingBalance,
-        notes: openShiftNotes || undefined,
       });
 
       if (!res.success) {
@@ -266,7 +270,6 @@ export default function ExpensesPage() {
     try {
       const res = await cashService.closeSession(activeSession.id, {
         closingBalance,
-        notes: closeShiftNotes || undefined,
       });
 
       if (!res.success) {
@@ -274,7 +277,7 @@ export default function ExpensesPage() {
         return;
       }
 
-      const diff = closingBalance - liveTotals.expectedCash;
+      const diff = closingBalance - liveTotals.expectedBalance;
       if (diff === 0) {
         toast.success("Shift kasir ditutup. Kas fisik SEIMBANG (Pas).");
       } else if (diff > 0) {
@@ -292,6 +295,8 @@ export default function ExpensesPage() {
       setIsSubmitting(false);
     }
   };
+
+  console.log("categories:", categories)
 
   return (
     <div className="space-y-6">
@@ -375,7 +380,7 @@ export default function ExpensesPage() {
                   Estimasi Kas di Laci
                 </span>
                 <span className="font-extrabold text-sm text-primary">
-                  {formatRupiah(liveTotals.expectedCash)}
+                  {formatRupiah(liveTotals.expectedBalance)}
                 </span>
               </div>
             </div>
@@ -455,7 +460,7 @@ export default function ExpensesPage() {
                       </TableCell>
                       <TableCell>
                         <Badge variant="outline" className="text-[10px] uppercase font-semibold">
-                          {exp.categoryName ?? exp.category}
+                          {exp.categoryName}
                         </Badge>
                       </TableCell>
                       <TableCell className="font-medium text-sm">
@@ -503,8 +508,6 @@ export default function ExpensesPage() {
                     <TableHead>Kasir</TableHead>
                     <TableHead>Waktu Buka / Tutup</TableHead>
                     <TableHead className="text-right">Modal Awal</TableHead>
-                    <TableHead className="text-right">Penjualan Tunai</TableHead>
-                    <TableHead className="text-right">Pengeluaran</TableHead>
                     <TableHead className="text-right">Kas Sistem</TableHead>
                     <TableHead className="text-right">Kas Fisik</TableHead>
                     <TableHead className="text-center">Selisih</TableHead>
@@ -514,12 +517,12 @@ export default function ExpensesPage() {
                 <TableBody>
                   {sessions.map((s) => {
                     const isOpen = s.status === CashSessionStatus.OPEN;
-                    const diff = s.cashDifference ?? 0;
+                    const diff = s.difference ?? 0;
 
                     return (
                       <TableRow key={s.id}>
                         <TableCell className="font-semibold text-sm">
-                          {s.userName ?? `ID: ${s.cashierId}`}
+                          {s.userName ?? `ID: ${s.userId}`}
                         </TableCell>
                         <TableCell className="text-xs space-y-0.5">
                           <div className="font-mono">
@@ -534,15 +537,9 @@ export default function ExpensesPage() {
                         <TableCell className="text-right font-mono text-xs font-semibold">
                           {formatRupiah(s.openingBalance)}
                         </TableCell>
-                        <TableCell className="text-right font-mono text-xs text-emerald-600 font-semibold">
-                          +{formatRupiah(s.totalSales)}
-                        </TableCell>
-                        <TableCell className="text-right font-mono text-xs text-destructive">
-                          -{formatRupiah(s.totalExpenses)}
-                        </TableCell>
                         <TableCell className="text-right font-mono text-xs font-bold text-primary">
-                          {s.expectedCash !== undefined && s.expectedCash !== null
-                            ? formatRupiah(s.expectedCash)
+                          {s.expectedBalance !== null && s.expectedBalance !== undefined
+                            ? formatRupiah(s.expectedBalance)
                             : "-"}
                         </TableCell>
                         <TableCell className="text-right font-mono text-xs font-bold">
@@ -592,7 +589,7 @@ export default function ExpensesPage() {
           <DialogHeader>
             <DialogTitle>Catat Pengeluaran Toko</DialogTitle>
             <DialogDescription>
-              Catat biaya operasional toko harian yang dikeluarkan dari kas laci.
+              Catat biaya operasional toko harian.
             </DialogDescription>
           </DialogHeader>
 
@@ -600,31 +597,27 @@ export default function ExpensesPage() {
             <div className="space-y-1.5">
               <Label htmlFor="category">Kategori Pengeluaran</Label>
               <Select
-                value={expenseData.category}
+                value={String(expenseData.categoryId ?? "")}
                 onValueChange={(val) => {
-                  const cat = val as ExpenseCategory;
-                  let name = "Operasional Toko";
-                  if (cat === ExpenseCategory.SALARY) name = "Gaji Karyawan";
-                  if (cat === ExpenseCategory.UTILITY) name = "Listrik / Air / Internet";
-                  if (cat === ExpenseCategory.PURCHASE) name = "Pembelian Bahan/Barang";
-                  if (cat === ExpenseCategory.OTHER) name = "Lain-lain";
-
-                  setExpenseData({
-                    ...expenseData,
-                    category: cat,
-                    categoryName: name,
-                  });
+                  setExpenseData((prev) => ({
+                    ...prev,
+                    categoryId: Number(val),
+                  }));
                 }}
               >
                 <SelectTrigger id="category">
-                  <SelectValue />
+                  <SelectValue placeholder="Pilih kategori" />
                 </SelectTrigger>
+
                 <SelectContent>
-                  <SelectItem value={ExpenseCategory.OPERATIONAL}>Operasional Toko (Plastik, ATK, Kebersihan)</SelectItem>
-                  <SelectItem value={ExpenseCategory.UTILITY}>Listrik / Air / Internet / Pulsa</SelectItem>
-                  <SelectItem value={ExpenseCategory.PURCHASE}>Pembelian Barang / Perlengkapan</SelectItem>
-                  <SelectItem value={ExpenseCategory.SALARY}>Gaji / Uang Makan Karyawan</SelectItem>
-                  <SelectItem value={ExpenseCategory.OTHER}>Lain-lain</SelectItem>
+                  {categories.map((category) => (
+                    <SelectItem
+                      key={category.id}
+                      value={String(category.id)}
+                    >
+                      {category.name}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </div>
@@ -652,17 +645,6 @@ export default function ExpensesPage() {
                 className="font-mono text-base font-bold"
                 placeholder="0"
                 required
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <Label htmlFor="notes">Catatan Tambahan (Opsional)</Label>
-              <Textarea
-                id="notes"
-                value={expenseData.notes}
-                onChange={(e) => setExpenseData({ ...expenseData, notes: e.target.value })}
-                placeholder="No. struk / bukti kas bon..."
-                rows={2}
               />
             </div>
 
@@ -766,7 +748,7 @@ export default function ExpensesPage() {
               </div>
               <div className="flex justify-between pt-1.5 border-t border-border/40 font-bold text-sm text-primary">
                 <span>Estimasi Kas Sistem:</span>
-                <span>{formatRupiah(liveTotals.expectedCash)}</span>
+                <span>{formatRupiah(liveTotals.expectedBalance)}</span>
               </div>
             </div>
 
@@ -792,18 +774,18 @@ export default function ExpensesPage() {
                 <span className="font-semibold">Selisih Kas:</span>
                 <span
                   className={`font-mono font-bold text-sm ${
-                    closingBalance === liveTotals.expectedCash
+                    closingBalance === liveTotals.expectedBalance
                       ? "text-emerald-600"
-                      : closingBalance > liveTotals.expectedCash
+                      : closingBalance > liveTotals.expectedBalance
                       ? "text-blue-600"
                       : "text-destructive"
                   }`}
                 >
-                  {closingBalance === liveTotals.expectedCash
+                  {closingBalance === liveTotals.expectedBalance
                     ? "PAS (Seimbang)"
-                    : closingBalance > liveTotals.expectedCash
-                    ? `SURPLUS +${formatRupiah(closingBalance - liveTotals.expectedCash)}`
-                    : `SELISIH KURANG ${formatRupiah(closingBalance - liveTotals.expectedCash)}`}
+                    : closingBalance > liveTotals.expectedBalance
+                    ? `SURPLUS +${formatRupiah(closingBalance - liveTotals.expectedBalance)}`
+                    : `SELISIH KURANG ${formatRupiah(closingBalance - liveTotals.expectedBalance)}`}
                 </span>
               </div>
             )}

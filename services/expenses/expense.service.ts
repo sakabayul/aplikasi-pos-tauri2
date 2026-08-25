@@ -1,36 +1,27 @@
 import { ExpenseRepository } from "@/repositories/expenses/expense.repository";
 import { isTauriEnvironment } from "@/db/connection";
-import {
-  type Expense,
-  type CreateExpenseInput,
-  type ExpenseFilter,
-  ExpenseCategory,
-} from "@/domain/expenses/types";
+import type { Expense, CreateExpenseInput, ExpenseFilter, ExpenseCategory } from "@/domain/expenses/types";
 import type { ID, PaginatedResult, Result } from "@/types/common";
 
 const MOCK_EXPENSES: (Expense & { categoryName?: string; userName?: string })[] = [
   {
     id: 1,
-    cashSessionId: null,
-    category: ExpenseCategory.OPERATIONAL,
+    categoryId: 1,
     categoryName: "Operasional Toko",
     description: "Beli kantong plastik & struk kertas",
     amount: 35000,
-    notes: null,
+    createdBy: 1,
     createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
     userName: "Administrator",
   },
   {
     id: 2,
-    cashSessionId: null,
-    category: ExpenseCategory.UTILITY,
+    categoryId: 2,
     categoryName: "Listrik / Air",
     description: "Token listrik kasir",
     amount: 100000,
-    notes: null,
+    createdBy: 1,
     createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
     userName: "Administrator",
   },
 ];
@@ -54,7 +45,7 @@ export class ExpenseService {
     return this.repo.findAll(filter);
   }
 
-  async createExpense(input: CreateExpenseInput & { userId: number; categoryName?: string }): Promise<Result<Expense>> {
+  async createExpense(input: CreateExpenseInput & { categoryName?: string }): Promise<Result<Expense>> {
     try {
       if (input.amount <= 0) {
         return { success: false, error: "Nominal pengeluaran harus lebih besar dari 0." };
@@ -76,14 +67,12 @@ export class ExpenseService {
       // Mock
       const newExp: Expense & { categoryName?: string; userName?: string } = {
         id: MOCK_EXPENSES.length + 1,
-        cashSessionId: input.cashSessionId ?? null,
-        category: input.category,
-        categoryName: input.categoryName || input.category.toUpperCase(),
+        categoryId: input.categoryId,
+        categoryName: input.categoryName || "Lain-lain",
         description: input.description.trim(),
         amount: input.amount,
-        notes: input.notes ?? null,
+        createdBy: input.createdBy,
         createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
         userName: "Kasir",
       };
       MOCK_EXPENSES.unshift(newExp);
@@ -111,6 +100,10 @@ export class ExpenseService {
         error: `Gagal menghapus pengeluaran: ${err instanceof Error ? err.message : String(err)}`,
       };
     }
+  }
+
+  async getCategoriesExpense(): Promise<ExpenseCategory[]> {
+    return this.repo.findCategoriesExpense();
   }
 }
 
