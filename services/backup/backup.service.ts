@@ -207,7 +207,7 @@ class BackupRepository extends BaseRepository {
              e.description, e.amount, u.name as created_by
       FROM expenses e
       LEFT JOIN expense_categories ec ON e.category_id = ec.id
-      LEFT JOIN users u ON e.user_id = u.id
+      LEFT JOIN users u ON e.created_by = u.id
       ORDER BY e.created_at DESC;
     `);
   }

@@ -85,7 +85,7 @@ export class ExpenseRepository extends BaseRepository {
       SELECT e.*, ec.name as category_name, u.name as user_name
       FROM expenses e
       LEFT JOIN expense_categories ec ON e.category_id = ec.id
-      LEFT JOIN users u ON e.user_id = u.id
+      LEFT JOIN users u ON e.created_by = u.id
       ${whereClause}
       ORDER BY e.created_at DESC
       LIMIT $${paramIndex} OFFSET $${paramIndex + 1};

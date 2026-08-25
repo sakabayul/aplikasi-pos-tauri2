@@ -408,7 +408,7 @@ export default function ExpensesPage() {
 
       {/* Tabs Layout */}
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
-        <TabsList className="grid grid-cols-2 w-[340px]">
+        <TabsList className="grid grid-cols-2 w-85">
           <TabsTrigger value="expenses" className="gap-2">
             <ArrowDownLeft className="h-4 w-4" />
             <span>Pengeluaran Toko</span>

@@ -475,7 +475,7 @@ export default function POSPage() {
             <div className="flex flex-col items-center justify-center h-full text-center p-6 text-muted-foreground">
               <ShoppingCart className="h-10 w-10 opacity-30 mb-2" />
               <p className="text-sm font-medium">Keranjang masih kosong</p>
-              <p className="text-xs mt-1 max-w-[200px]">
+              <p className="text-xs mt-1 max-w-50">
                 Klik produk pada katalog atau scan barcode untuk menambah belanjaan.
               </p>
             </div>

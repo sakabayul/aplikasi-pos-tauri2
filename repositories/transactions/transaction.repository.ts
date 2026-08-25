@@ -92,7 +92,11 @@ export class TransactionRepository extends BaseRepository {
     const yyyy = today.getFullYear();
     const mm = String(today.getMonth() + 1).padStart(2, "0");
     const dd = String(today.getDate()).padStart(2, "0");
-    const datePrefix = `INV-${yyyy}${mm}${dd}`;
+    const hh = String(today.getHours()).padStart(2, "0");
+    const min = String(today.getMinutes()).padStart(2, "0");
+    const ss = String(today.getSeconds()).padStart(2, "0");
+
+    const datePrefix = `INV-${yyyy}${mm}${dd}${hh}${min}${ss}`;
 
     const rows = await this.select<{ invoice_number: string }>(
       `SELECT invoice_number FROM transactions WHERE invoice_number LIKE $1 ORDER BY id DESC LIMIT 1;`,

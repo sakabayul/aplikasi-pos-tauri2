@@ -86,7 +86,10 @@ export class TransactionService {
       const yyyy = today.getFullYear();
       const mm = String(today.getMonth() + 1).padStart(2, "0");
       const dd = String(today.getDate()).padStart(2, "0");
-      const invoiceNumber = `INV-${yyyy}${mm}${dd}-${String(MOCK_TRANSACTIONS.length + 1).padStart(4, "0")}`;
+      const hh = String(today.getHours()).padStart(2, "0");
+      const min = String(today.getMinutes()).padStart(2, "0");
+      const ss = String(today.getSeconds()).padStart(2, "0");
+      const invoiceNumber = `INV-${yyyy}${mm}${dd}${hh}${min}${ss}-${String(MOCK_TRANSACTIONS.length + 1).padStart(4, "0")}`;
       const transactionId = MOCK_TRANSACTIONS.length + 1;
 
       MOCK_TRANSACTIONS.unshift({
