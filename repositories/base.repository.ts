@@ -14,20 +14,15 @@ export abstract class BaseRepository {
   }
 
   /**
-   * Executes a callback within a SQLite transaction.
-   * Automatically commits on success or rolls back on error.
+   * Executes a sequence of database operations.
+   *
+   * tauri-plugin-sql exposes a connection pool, so separate execute calls
+   * cannot safely share a manually opened transaction. Each statement is
+   * therefore committed by SQLite independently.
    */
   async withTransaction<T>(callback: (db: DbHandle) => Promise<T>): Promise<T> {
     const db = await this.getDb();
-    await db.execute("BEGIN TRANSACTION;");
-    try {
-      const result = await callback(db);
-      await db.execute("COMMIT;");
-      return result;
-    } catch (error) {
-      await db.execute("ROLLBACK;");
-      throw error;
-    }
+    return callback(db);
   }
 
   /**

@@ -1,4 +1,5 @@
 import { BaseRepository } from "../base.repository";
+import { invoke } from "@tauri-apps/api/core";
 import {
   type Transaction,
   type TransactionItem,
@@ -8,7 +9,6 @@ import {
   TransactionStatus,
   PaymentMethod,
 } from "@/domain/transactions/types";
-import { MovementType } from "@/domain/inventory/types";
 import type { ID, PaginatedResult } from "@/types/common";
 
 interface TransactionRow {
@@ -119,114 +119,8 @@ export class TransactionRepository extends BaseRepository {
    * Executes atomic checkout with stock reduction and movement logging (BR-007, BR-008, BR-010).
    */
   async createTransactionAtomic(input: CheckoutInput): Promise<{ transactionId: ID; invoiceNumber: string }> {
-    return this.withTransaction(async (db) => {
-      const now = new Date().toISOString();
-
-      // 1. Validate stock for each item
-      for (const item of input.items) {
-        const prodRows = await db.select<{ id: number; name: string; stock: number }[]>(
-          "SELECT id, name, stock FROM products WHERE id = $1;",
-          [item.productId]
-        );
-        const prod = prodRows[0];
-        if (!prod) {
-          throw new Error(`Produk dengan ID ${item.productId} tidak ditemukan.`);
-        }
-        if (prod.stock < item.quantity) {
-          throw new Error(
-            `Stok '${prod.name}' tidak mencukupi. Tersedia: ${prod.stock}, diminta: ${item.quantity}.`
-          );
-        }
-      }
-
-      // 2. Generate unique invoice number
-      const invoiceNumber = await this.generateInvoiceNumber();
-
-      // 3. Compute totals
-      const subtotal = input.items.reduce((sum, item) => {
-        const itemTotal = item.priceAtSale * item.quantity - item.discountAmount;
-        return sum + Math.max(0, itemTotal);
-      }, 0);
-      const totalAmount = Math.max(0, subtotal - input.discountAmount);
-      const changeAmount = Math.max(0, input.amountPaid - totalAmount);
-
-      // 4. Insert transactions table
-      const txRes = await db.execute(
-        `INSERT INTO transactions (
-          invoice_number, user_id, customer_id, subtotal, discount, tax, total_amount,
-          payment_method, payment_status, cash_received, change_returned, notes, created_at
-        ) VALUES ($1, $2, $3, $4, $5, 0, $6, $7, 'completed', $8, $9, $10, $11);`,
-        [
-          invoiceNumber,
-          input.cashierId,
-          input.customerId ?? null,
-          subtotal,
-          input.discountAmount,
-          totalAmount,
-          input.paymentMethod,
-          input.amountPaid,
-          changeAmount,
-          input.notes ?? null,
-          now,
-        ]
-      );
-
-      const transactionId = txRes.lastInsertId ?? 0;
-
-      // 5. Insert transaction items, deduct stock, and record stock movements
-      for (const item of input.items) {
-        const itemSubtotal = Math.max(0, item.priceAtSale * item.quantity - item.discountAmount);
-
-        // a. Insert item
-        await db.execute(
-          `INSERT INTO transaction_items (
-            transaction_id, product_id, quantity, price_at_sale, cost_at_sale, discount, subtotal
-          ) VALUES ($1, $2, $3, $4, $5, $6, $7);`,
-          [
-            transactionId,
-            item.productId,
-            item.quantity,
-            item.priceAtSale,
-            item.costAtSale,
-            item.discountAmount,
-            itemSubtotal,
-          ]
-        );
-
-        // b. Fetch current stock before deduction
-        const curStockRows = await db.select<{ stock: number }[]>(
-          "SELECT stock FROM products WHERE id = $1;",
-          [item.productId]
-        );
-        const stockBefore = curStockRows[0]?.stock ?? 0;
-        const stockAfter = stockBefore - item.quantity;
-
-        // c. Deduct stock
-        await db.execute(
-          "UPDATE products SET stock = $1, updated_at = $2 WHERE id = $3;",
-          [stockAfter, now, item.productId]
-        );
-
-        // d. Record stock movement
-        await db.execute(
-          `INSERT INTO stock_movements (
-            product_id, type, quantity, stock_before, stock_after, reference_type, reference_id, note, created_by, created_at
-          ) VALUES ($1, $2, $3, $4, $5, 'transaction', $6, $7, $8, $9);`,
-          [
-            item.productId,
-            MovementType.SALE,
-            -item.quantity,
-            stockBefore,
-            stockAfter,
-            transactionId,
-            `Penjualan kasir ${invoiceNumber}`,
-            input.cashierId,
-            now,
-          ]
-        );
-      }
-
-      return { transactionId, invoiceNumber };
+    return invoke<{ transactionId: ID; invoiceNumber: string }>("checkout_transaction", {
+      request: input,
     });
   }
 
