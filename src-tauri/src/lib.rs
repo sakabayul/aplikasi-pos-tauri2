@@ -147,7 +147,7 @@ fn checkout_transaction(
                 params![stock_after, now, item.product_id],
             )?;
             transaction.execute(
-        "INSERT INTO stock_movements (product_id, type, quantity, stock_before, stock_after, reference_type, reference_id, note, created_by, created_at) VALUES (?1, 'out', ?2, ?3, ?4, 'transaction', ?5, ?6, ?7, ?8)",
+        "INSERT INTO stock_movements (product_id, type, quantity, stock_before, stock_after, reference_type, reference_id, note, created_by, created_at) VALUES (?1, 'SALE', ?2, ?3, ?4, 'transaction', ?5, ?6, ?7, ?8)",
         params![item.product_id, -item.quantity, stock_before, stock_after, transaction_id, format!("Penjualan kasir {}", invoice_number), request.cashier_id, now],
       )?;
         }

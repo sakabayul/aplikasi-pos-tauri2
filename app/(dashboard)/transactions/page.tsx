@@ -243,7 +243,8 @@ export default function TransactionsPage() {
     try {
       const res = await returnService.processReturn({
         transactionId: selectedTxDetail.id,
-        userId: session?.userId ?? 1,
+        invoiceNumber: selectedTxDetail.invoiceNumber,
+        createdBy: session?.userId ?? 1,
         reason: returnReason.trim(),
         items: activeReturns,
       });
@@ -343,7 +344,7 @@ export default function TransactionsPage() {
 
         <div className="flex items-center gap-2 w-full sm:w-auto">
           <Select value={dateFilter} onValueChange={setDateFilter}>
-            <SelectTrigger className="w-[180px]">
+            <SelectTrigger className="w-45">
               <SelectValue placeholder="Pilih Periode" />
             </SelectTrigger>
             <SelectContent>
@@ -370,7 +371,7 @@ export default function TransactionsPage() {
           <Table>
             <TableHeader>
               <TableRow className="bg-muted/40 hover:bg-muted/40">
-                <TableHead className="w-[180px]">No. Invoice</TableHead>
+                <TableHead className="w-45">No. Invoice</TableHead>
                 <TableHead>Waktu Transaksi</TableHead>
                 <TableHead>Kasir</TableHead>
                 <TableHead className="text-center">Jumlah Item</TableHead>
@@ -597,7 +598,7 @@ export default function TransactionsPage() {
               <Label className="text-xs font-semibold uppercase text-muted-foreground">
                 Item Pembelian Terkait
               </Label>
-              <div className="space-y-2 max-h-[220px] overflow-y-auto pr-1">
+              <div className="space-y-2 max-h-55 overflow-y-auto pr-1">
                 {returnItems.map((item) => (
                   <div
                     key={item.productId}

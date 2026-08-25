@@ -274,7 +274,7 @@ export default function InventoryPage() {
 
           <div className="flex items-center gap-2 w-full sm:w-auto">
             <Select value={selectedType} onValueChange={setSelectedType}>
-              <SelectTrigger className="w-[200px]">
+              <SelectTrigger className="w-50">
                 <SelectValue placeholder="Semua Tipe Mutasi" />
               </SelectTrigger>
               <SelectContent>
@@ -315,7 +315,7 @@ export default function InventoryPage() {
             <Table>
               <TableHeader>
                 <TableRow className="bg-muted/40 hover:bg-muted/40">
-                  <TableHead className="w-[160px]">Waktu</TableHead>
+                  <TableHead className="w-40">Waktu</TableHead>
                   <TableHead>Produk</TableHead>
                   <TableHead>Tipe Mutasi</TableHead>
                   <TableHead className="text-center">Perubahan</TableHead>

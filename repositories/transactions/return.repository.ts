@@ -12,7 +12,8 @@ export interface CreateReturnItemInput {
 
 export interface CreateReturnInput {
   transactionId: ID;
-  userId: ID;
+  invoiceNumber: string;
+  createdBy: ID;
   reason: string;
   items: CreateReturnItemInput[];
 }
@@ -30,9 +31,9 @@ export class ReturnRepository extends BaseRepository {
 
       // 2. Insert into returns table
       const retRes = await db.execute(
-        `INSERT INTO returns (transaction_id, user_id, total_refund_amount, reason, created_at)
-         VALUES ($1, $2, $3, $4, $5);`,
-        [input.transactionId, input.userId, totalRefund, input.reason, now]
+        `INSERT INTO returns (transaction_id, invoice_number, created_by, total_amount, reason, created_at)
+         VALUES ($1, $2, $3, $4, $5, $6);`,
+        [input.transactionId, input.invoiceNumber, input.createdBy, totalRefund, input.reason, now]
       );
       const returnId = retRes.lastInsertId ?? 0;
 
@@ -74,7 +75,7 @@ export class ReturnRepository extends BaseRepository {
             stockAfter,
             returnId,
             `Retur transaksi: ${input.reason}`,
-            input.userId,
+            input.createdBy,
             now,
           ]
         );

@@ -330,7 +330,7 @@ export default function CustomersPage() {
                       <span className="text-muted-foreground italic">-</span>
                     )}
                   </TableCell>
-                  <TableCell className="text-xs text-muted-foreground max-w-[200px] truncate">
+                  <TableCell className="text-xs text-muted-foreground max-w-50 truncate">
                     {c.address ? (
                       <div className="flex items-center gap-1">
                         <MapPin className="h-3 w-3 shrink-0" />
