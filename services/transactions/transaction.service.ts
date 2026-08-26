@@ -11,7 +11,7 @@ import {
 } from "@/domain/transactions/types";
 import type { ID, PaginatedResult, Result } from "@/types/common";
 
-const MOCK_TRANSACTIONS: (Transaction & { userName?: string; customerName?: string | null; totalItems?: number })[] = [
+const MOCK_TRANSACTIONS: Transaction[] = [
   {
     id: 1,
     invoiceNumber: "INV-20260824-0001",
@@ -31,6 +31,7 @@ const MOCK_TRANSACTIONS: (Transaction & { userName?: string; customerName?: stri
     userName: "Administrator",
     customerName: null,
     totalItems: 4,
+    totalReturnedAmount: 0,
   },
 ];
 
@@ -41,12 +42,8 @@ export class TransactionService {
     this.repo = new TransactionRepository();
   }
 
-  /**
-   * Validates checkout input and executes atomic transaction.
-   */
   async checkout(input: CheckoutInput): Promise<Result<{ transactionId: ID; invoiceNumber: string }>> {
     try {
-      // 1. Validation
       if (!input.items || input.items.length === 0) {
         return { success: false, error: "Keranjang belanja masih kosong." };
       }
@@ -70,7 +67,6 @@ export class TransactionService {
         };
       }
 
-      // 2. Execution
       if (isTauriEnvironment()) {
         const result = await this.repo.createTransactionAtomic(input);
         await auditService.log(input.cashierId, "TRANSACTION_CHECKOUT", "transaction", result.transactionId, {
@@ -81,7 +77,6 @@ export class TransactionService {
         return { success: true, data: result };
       }
 
-      // 3. Mock environment
       const today = new Date();
       const yyyy = today.getFullYear();
       const mm = String(today.getMonth() + 1).padStart(2, "0");
@@ -111,6 +106,7 @@ export class TransactionService {
         userName: "Kasir",
         customerName: null,
         totalItems: input.items.reduce((sum, i) => sum + i.quantity, 0),
+        totalReturnedAmount: 0,
       });
 
       return { success: true, data: { transactionId, invoiceNumber } };
@@ -122,7 +118,7 @@ export class TransactionService {
     }
   }
 
-  async getTransactions(filter: TransactionFilter = {}): Promise<PaginatedResult<Transaction & { userName?: string; customerName?: string | null; totalItems?: number }>> {
+  async getTransactions(filter: TransactionFilter = {}): Promise<PaginatedResult<Transaction>> {
     if (!isTauriEnvironment()) {
       let filtered = [...MOCK_TRANSACTIONS];
       if (filter.search) {
@@ -157,8 +153,10 @@ export class TransactionService {
             quantity: 2,
             discountAmount: 0,
             subtotal: 7000,
+            returnedQuantity: 0,
           },
         ],
+        returns: [],
       };
     }
     return this.repo.findByIdWithItems(id);

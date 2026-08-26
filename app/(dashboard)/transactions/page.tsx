@@ -269,7 +269,9 @@ export default function TransactionsPage() {
   };
 
   // KPI Calculations
-  const totalSalesRevenue = transactions.reduce((sum, t) => sum + t.total, 0);
+  const totalGrossRevenue = transactions.reduce((sum, t) => sum + t.total, 0);
+  const totalReturnsAmount = transactions.reduce((sum, t) => sum + (t.totalReturnedAmount ?? 0), 0);
+  const totalNetRevenue = totalGrossRevenue - totalReturnsAmount;
   const totalTransactionsCount = transactions.length;
 
   return (
@@ -281,7 +283,7 @@ export default function TransactionsPage() {
       />
 
       {/* KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
         <Card className="border-border/60">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
@@ -298,34 +300,45 @@ export default function TransactionsPage() {
         <Card className="border-border/60">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-              Total Omzet Penjualan
+              Total Omzet Kotor
             </CardTitle>
-            <Banknote className="h-4 w-4 text-emerald-600" />
+            <Banknote className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold font-mono text-emerald-600 dark:text-emerald-400">
-              {formatRupiah(totalSalesRevenue)}
+            <div className="text-2xl font-bold font-mono">
+              {formatRupiah(totalGrossRevenue)}
             </div>
-            <p className="text-xs text-muted-foreground mt-1">Total pembayaran selesai</p>
+            <p className="text-xs text-muted-foreground mt-1">Nominal asli pada struk</p>
           </CardContent>
         </Card>
 
         <Card className="border-border/60">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-              Rata-rata Nilai Transaksi
+              Total Retur
             </CardTitle>
-            <Receipt className="h-4 w-4 text-primary" />
+            <RotateCcw className="h-4 w-4 text-destructive" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold font-mono">
-              {formatRupiah(
-                totalTransactionsCount > 0
-                  ? Math.round(totalSalesRevenue / totalTransactionsCount)
-                  : 0
-              )}
+            <div className="text-2xl font-bold font-mono text-destructive">
+              {formatRupiah(totalReturnsAmount)}
             </div>
-            <p className="text-xs text-muted-foreground mt-1">Nilai belanja rata-rata</p>
+            <p className="text-xs text-muted-foreground mt-1">Pengembalian dana ke pembeli</p>
+          </CardContent>
+        </Card>
+
+        <Card className="border-border/60">
+          <CardHeader className="flex flex-row items-center justify-between pb-2">
+            <CardTitle className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+              Pendapatan Bersih
+            </CardTitle>
+            <Receipt className="h-4 w-4 text-emerald-600" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold font-mono text-emerald-600 dark:text-emerald-400">
+              {formatRupiah(totalNetRevenue)}
+            </div>
+            <p className="text-xs text-muted-foreground mt-1">Omzet kotor dikurangi retur</p>
           </CardContent>
         </Card>
       </div>
@@ -382,49 +395,71 @@ export default function TransactionsPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {transactions.map((tx) => (
-                <TableRow key={tx.id}>
-                  <TableCell className="font-mono text-xs font-bold text-primary">
-                    {tx.invoiceNumber}
-                  </TableCell>
-                  <TableCell className="text-xs text-muted-foreground font-mono">
-                    {new Date(tx.createdAt).toLocaleString("id-ID", {
-                      dateStyle: "medium",
-                      timeStyle: "short",
-                    })}
-                  </TableCell>
-                  <TableCell className="text-xs font-medium">
-                    {tx.userName ?? "Kasir"}
-                  </TableCell>
-                  <TableCell className="text-center text-xs font-semibold">
-                    {tx.totalItems ?? "-"} item
-                  </TableCell>
-                  <TableCell className="text-right font-mono font-bold text-sm">
-                    {formatRupiah(tx.total)}
-                  </TableCell>
-                  <TableCell className="text-center">
-                    <Badge variant="outline" className="text-[10px] uppercase font-semibold">
-                      {tx.paymentMethod}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="text-center">
-                    <Badge variant="success" className="text-[10px]">
-                      Selesai
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => handleOpenDetail(tx.id)}
-                      className="h-8 px-2.5 text-xs gap-1 hover:bg-muted"
-                    >
-                      <Eye className="h-3.5 w-3.5" />
-                      <span>Rincian</span>
-                    </Button>
-                  </TableCell>
-                </TableRow>
-              ))}
+              {transactions.map((tx) => {
+                const hasReturn = (tx.totalReturnedAmount ?? 0) > 0;
+                const netAmount = tx.total - (tx.totalReturnedAmount ?? 0);
+
+                return (
+                  <TableRow key={tx.id}>
+                    <TableCell className="font-mono text-xs font-bold text-primary">
+                      {tx.invoiceNumber}
+                    </TableCell>
+                    <TableCell className="text-xs text-muted-foreground font-mono">
+                      {new Date(tx.createdAt).toLocaleString("id-ID", {
+                        dateStyle: "medium",
+                        timeStyle: "short",
+                      })}
+                    </TableCell>
+                    <TableCell className="text-xs font-medium">
+                      {tx.userName ?? "Kasir"}
+                    </TableCell>
+                    <TableCell className="text-center text-xs font-semibold">
+                      {tx.totalItems ?? "-"} item
+                    </TableCell>
+                    <TableCell className="text-right font-mono">
+                      <div className="font-bold text-sm">{formatRupiah(tx.total)}</div>
+                      {hasReturn && (
+                        <div className="text-[11px] text-destructive font-semibold">
+                          Retur: -{formatRupiah(tx.totalReturnedAmount!)}
+                        </div>
+                      )}
+                    </TableCell>
+                    <TableCell className="text-center">
+                      <Badge variant="outline" className="text-[10px] uppercase font-semibold">
+                        {tx.paymentMethod}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="text-center">
+                      {hasReturn ? (
+                        netAmount <= 0 ? (
+                          <Badge variant="destructive" className="text-[10px]">
+                            Diretur Total
+                          </Badge>
+                        ) : (
+                          <Badge variant="warning" className="text-[10px] bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/20">
+                            Diretur Sebagian
+                          </Badge>
+                        )
+                      ) : (
+                        <Badge variant="success" className="text-[10px]">
+                          Selesai
+                        </Badge>
+                      )}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => handleOpenDetail(tx.id)}
+                        className="h-8 px-2.5 text-xs gap-1 hover:bg-muted"
+                      >
+                        <Eye className="h-3.5 w-3.5" />
+                        <span>Rincian</span>
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
             </TableBody>
           </Table>
         )}
@@ -499,6 +534,11 @@ export default function TransactionsPage() {
                           </TableCell>
                           <TableCell className="text-center font-bold">
                             {item.quantity}
+                            {(item.returnedQuantity ?? 0) > 0 && (
+                              <span className="block text-[10px] text-destructive font-normal">
+                                (Retur {item.returnedQuantity})
+                              </span>
+                            )}
                           </TableCell>
                           <TableCell className="text-right font-mono">
                             {formatRupiah(item.priceAtSale)}
@@ -510,6 +550,54 @@ export default function TransactionsPage() {
                       ))}
                     </TableBody>
                   </Table>
+                </div>
+              </div>
+
+              {/* Financial Totals Breakdown */}
+              <div className="space-y-1.5 pt-2 border-t border-border/50 text-xs">
+                <div className="flex justify-between text-muted-foreground">
+                  <span>Subtotal Item:</span>
+                  <span className="font-mono font-medium">
+                    {formatRupiah(selectedTxDetail.subtotal)}
+                  </span>
+                </div>
+                {selectedTxDetail.discountAmount > 0 && (
+                  <div className="flex justify-between text-destructive">
+                    <span>Diskon Transaksi:</span>
+                    <span className="font-mono font-medium">
+                      -{formatRupiah(selectedTxDetail.discountAmount)}
+                    </span>
+                  </div>
+                )}
+                <div className="flex justify-between font-semibold pt-1 text-foreground">
+                  <span>Total Transaksi Awal:</span>
+                  <span className="font-mono">{formatRupiah(selectedTxDetail.total)}</span>
+                </div>
+                {(selectedTxDetail.totalReturnedAmount ?? 0) > 0 && (
+                  <div className="flex justify-between text-destructive font-medium">
+                    <span>Pengembalian Retur:</span>
+                    <span className="font-mono">
+                      -{formatRupiah(selectedTxDetail.totalReturnedAmount!)}
+                    </span>
+                  </div>
+                )}
+                <div className="flex justify-between items-baseline pt-2 border-t border-border/50 text-base font-bold">
+                  <span>Pendapatan Bersih Transaksi:</span>
+                  <span className="font-mono text-emerald-600 dark:text-emerald-400 text-lg">
+                    {formatRupiah(selectedTxDetail.total - (selectedTxDetail.totalReturnedAmount ?? 0))}
+                  </span>
+                </div>
+                <div className="flex justify-between text-muted-foreground pt-1">
+                  <span>Uang Diterima ({selectedTxDetail.paymentMethod.toUpperCase()}):</span>
+                  <span className="font-mono font-medium">
+                    {formatRupiah(selectedTxDetail.amountPaid)}
+                  </span>
+                </div>
+                <div className="flex justify-between text-muted-foreground">
+                  <span>Kembalian Awal:</span>
+                  <span className="font-mono">
+                    {formatRupiah(selectedTxDetail.changeAmount)}
+                  </span>
                 </div>
               </div>
 
@@ -566,6 +654,12 @@ export default function TransactionsPage() {
                 variant="outline"
                 size="sm"
                 onClick={handleOpenReturnModal}
+                disabled={
+                  !selectedTxDetail ||
+                  selectedTxDetail.items.every(
+                    (item) => item.quantity - (item.returnedQuantity ?? 0) <= 0
+                  )
+                }
                 className="gap-1.5 font-semibold text-amber-600 hover:text-amber-700 hover:bg-amber-50 dark:hover:bg-amber-950/20"
               >
                 <RotateCcw className="h-4 w-4" />

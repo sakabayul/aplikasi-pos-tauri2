@@ -441,9 +441,6 @@ export default function InventoryPage() {
                   <SelectItem value={MovementType.PURCHASE}>
                     Pembelian Masuk (+) — Tambahan stok dari supplier
                   </SelectItem>
-                  <SelectItem value={MovementType.RETURN}>
-                    Retur Pelanggan (+) — Pengembalian barang
-                  </SelectItem>
                   <SelectItem value={MovementType.ADJUSTMENT_OUT}>
                     Koreksi Kurang (-) — Koreksi stok fisik berkurang
                   </SelectItem>

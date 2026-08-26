@@ -26,10 +26,10 @@ interface TransactionRow {
   change_returned: number;
   notes: string | null;
   created_at: string;
-  // Joined fields
   user_name?: string;
   customer_name?: string | null;
   total_items?: number;
+  total_returned_amount?: number;
 }
 
 interface TransactionItemRow {
@@ -43,9 +43,19 @@ interface TransactionItemRow {
   cost_at_sale: number;
   discount: number;
   subtotal: number;
+  returned_quantity?: number;
 }
 
-function mapRowToTransaction(row: TransactionRow): Transaction & { userName?: string; customerName?: string | null; totalItems?: number } {
+interface ReturnRow {
+  id: number;
+  invoice_number: string;
+  reason: string;
+  total_amount: number;
+  created_by_name?: string;
+  created_at: string;
+}
+
+function mapRowToTransaction(row: TransactionRow): Transaction {
   return {
     id: row.id,
     invoiceNumber: row.invoice_number,
@@ -65,6 +75,7 @@ function mapRowToTransaction(row: TransactionRow): Transaction & { userName?: st
     userName: row.user_name,
     customerName: row.customer_name,
     totalItems: row.total_items,
+    totalReturnedAmount: row.total_returned_amount ?? 0,
   };
 }
 
@@ -80,13 +91,11 @@ function mapRowToItem(row: TransactionItemRow): TransactionItem {
     quantity: row.quantity,
     discountAmount: row.discount,
     subtotal: row.subtotal,
+    returnedQuantity: row.returned_quantity ?? 0,
   };
 }
 
 export class TransactionRepository extends BaseRepository {
-  /**
-   * Generates sequential invoice number: INV-YYYYMMDD-XXXX (PRD 7.7)
-   */
   async generateInvoiceNumber(): Promise<string> {
     const today = new Date();
     const yyyy = today.getFullYear();
@@ -115,19 +124,13 @@ export class TransactionRepository extends BaseRepository {
     return `${datePrefix}-${String(nextSequence).padStart(4, "0")}`;
   }
 
-  /**
-   * Executes atomic checkout with stock reduction and movement logging (BR-007, BR-008, BR-010).
-   */
   async createTransactionAtomic(input: CheckoutInput): Promise<{ transactionId: ID; invoiceNumber: string }> {
     return invoke<{ transactionId: ID; invoiceNumber: string }>("checkout_transaction", {
       request: input,
     });
   }
 
-  /**
-   * Queries paginated transactions with optional filters.
-   */
-  async findFiltered(filter: TransactionFilter = {}): Promise<PaginatedResult<Transaction & { userName?: string; customerName?: string | null; totalItems?: number }>> {
+  async findFiltered(filter: TransactionFilter = {}): Promise<PaginatedResult<Transaction>> {
     const page = filter.page ?? 1;
     const pageSize = filter.pageSize ?? 50;
     const offset = (page - 1) * pageSize;
@@ -180,7 +183,8 @@ export class TransactionRepository extends BaseRepository {
 
     const query = `
       SELECT t.*, u.name as user_name, c.name as customer_name,
-             (SELECT SUM(quantity) FROM transaction_items WHERE transaction_id = t.id) as total_items
+             (SELECT COALESCE(SUM(quantity), 0) FROM transaction_items WHERE transaction_id = t.id) as total_items,
+             (SELECT COALESCE(SUM(r.total_amount), 0) FROM returns r WHERE r.transaction_id = t.id) as total_returned_amount
       FROM transactions t
       LEFT JOIN users u ON t.user_id = u.id
       LEFT JOIN customers c ON t.customer_id = c.id
@@ -200,12 +204,10 @@ export class TransactionRepository extends BaseRepository {
     };
   }
 
-  /**
-   * Fetches full transaction details including line items.
-   */
   async findByIdWithItems(id: ID): Promise<TransactionWithItems | null> {
     const txRows = await this.select<TransactionRow>(
-      `SELECT t.*, u.name as user_name, c.name as customer_name
+      `SELECT t.*, u.name as user_name, c.name as customer_name,
+              (SELECT COALESCE(SUM(r.total_amount), 0) FROM returns r WHERE r.transaction_id = t.id) as total_returned_amount
        FROM transactions t
        LEFT JOIN users u ON t.user_id = u.id
        LEFT JOIN customers c ON t.customer_id = c.id
@@ -216,10 +218,22 @@ export class TransactionRepository extends BaseRepository {
     if (!txRows[0]) return null;
 
     const itemRows = await this.select<TransactionItemRow>(
-      `SELECT ti.*, p.name as product_name, p.sku as product_sku
+      `SELECT ti.*, p.name as product_name, p.sku as product_sku,
+              COALESCE(SUM(ri.quantity), 0) as returned_quantity
        FROM transaction_items ti
        LEFT JOIN products p ON ti.product_id = p.id
-       WHERE ti.transaction_id = $1;`,
+       LEFT JOIN return_items ri ON ri.transaction_item_id = ti.id
+       WHERE ti.transaction_id = $1
+       GROUP BY ti.id;`,
+      [id]
+    );
+
+    const returnRows = await this.select<ReturnRow>(
+      `SELECT r.id, r.invoice_number, r.reason, r.total_amount, r.created_at, u.name as created_by_name
+       FROM returns r
+       LEFT JOIN users u ON r.created_by = u.id
+       WHERE r.transaction_id = $1
+       ORDER BY r.created_at DESC;`,
       [id]
     );
 
@@ -227,6 +241,14 @@ export class TransactionRepository extends BaseRepository {
     return {
       ...tx,
       items: itemRows.map(mapRowToItem),
+      returns: returnRows.map((r) => ({
+        id: r.id,
+        invoiceNumber: r.invoice_number,
+        reason: r.reason,
+        totalAmount: r.total_amount,
+        createdByName: r.created_by_name,
+        createdAt: r.created_at,
+      })),
     };
   }
 }
