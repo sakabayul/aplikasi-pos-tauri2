@@ -296,8 +296,6 @@ export default function ExpensesPage() {
     }
   };
 
-  console.log("categories:", categories)
-
   return (
     <div className="space-y-6">
       <PageHeader

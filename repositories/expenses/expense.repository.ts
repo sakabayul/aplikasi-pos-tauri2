@@ -82,9 +82,6 @@ export class ExpenseRepository extends BaseRepository {
 
     const rows = await this.select<ExpenseRow>(query, params);
 
-    console.log("Dotoawkokatw:", this.select<ExpenseCategory>(
-      `SELECT * FROM expense_categories ORDER BY name ASC;`
-    ))
     return {
       data: rows.map(mapRowToExpense),
       total,

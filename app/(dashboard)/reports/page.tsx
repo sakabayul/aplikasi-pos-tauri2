@@ -32,12 +32,8 @@ import {
 import { PageHeader } from "@/components/layout/page-header";
 import { LoadingState } from "@/components/feedback/loading-state";
 import { EmptyState } from "@/components/feedback/empty-state";
-import {
-  reportService,
-  type SalesReportRow,
-  type ProductPerformanceRow,
-  type CashierReportRow,
-} from "@/services/reports/report.service";
+import { reportService } from "@/services/reports/report.service";
+import type { SalesReportRow, CashierReportRow, ProductPerformanceRow } from "@/domain/report";
 
 function formatRupiah(amount: number): string {
   return new Intl.NumberFormat("id-ID", {
@@ -103,7 +99,9 @@ export default function ReportsPage() {
   }, [period]);
 
   // Aggregates
-  const totalRevenuePeriod = salesRows.reduce((sum, r) => sum + r.totalRevenue, 0);
+  const totalGrossSalesPeriod = salesRows.reduce((sum, r) => sum + r.grossSales, 0);
+  const totalReturnsPeriod = salesRows.reduce((sum, r) => sum + r.totalReturns, 0);
+  const totalNetRevenuePeriod = salesRows.reduce((sum, r) => sum + r.netRevenue, 0);
   const totalCogsPeriod = salesRows.reduce((sum, r) => sum + r.totalCogs, 0);
   const totalGrossProfit = salesRows.reduce((sum, r) => sum + r.grossProfit, 0);
   const totalExpensesPeriod = salesRows.reduce((sum, r) => sum + r.expenses, 0);
@@ -120,7 +118,7 @@ export default function ReportsPage() {
           <div className="flex items-center gap-2">
             <Calendar className="h-4 w-4 text-muted-foreground" />
             <Select value={period} onValueChange={setPeriod}>
-              <SelectTrigger className="w-[180px] bg-background">
+              <SelectTrigger className="w-45 bg-background">
                 <SelectValue placeholder="Pilih Periode" />
               </SelectTrigger>
               <SelectContent>
@@ -145,10 +143,10 @@ export default function ReportsPage() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold font-mono text-emerald-600 dark:text-emerald-400">
-              {formatRupiah(totalRevenuePeriod)}
+              {formatRupiah(totalNetRevenuePeriod)}
             </div>
             <p className="text-xs text-muted-foreground mt-1">
-              Dari {totalTransactionsCount} transaksi
+              Dari {totalTransactionsCount} transaksi (potongan retur: {formatRupiah(totalReturnsPeriod)})
             </p>
           </CardContent>
         </Card>
@@ -195,7 +193,7 @@ export default function ReportsPage() {
             <TrendingUp className="h-4 w-4 text-primary" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold font-mono text-primary font-extrabold">
+            <div className="text-2xl font-bold font-mono text-primary">
               {formatRupiah(totalNetProfit)}
             </div>
             <p className="text-xs text-muted-foreground mt-1">
@@ -207,7 +205,7 @@ export default function ReportsPage() {
 
       {/* Tabs */}
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
-        <TabsList className="grid grid-cols-4 w-full sm:w-[600px]">
+        <TabsList className="grid grid-cols-4 w-full sm:w-150">
           <TabsTrigger value="sales" className="text-xs">Penjualan Harian</TabsTrigger>
           <TabsTrigger value="profit" className="text-xs">Laba Rugi</TabsTrigger>
           <TabsTrigger value="products" className="text-xs">Performa Produk</TabsTrigger>
@@ -231,8 +229,10 @@ export default function ReportsPage() {
                   <TableRow className="bg-muted/40 hover:bg-muted/40">
                     <TableHead>Tanggal</TableHead>
                     <TableHead className="text-center">Transaksi</TableHead>
-                    <TableHead className="text-right">Total Omzet</TableHead>
-                    <TableHead className="text-right">Total HPP</TableHead>
+                    <TableHead className="text-right">Penjualan Kotor</TableHead>
+                    <TableHead className="text-right">Retur</TableHead>
+                    <TableHead className="text-right">Pendapatan Bersih</TableHead>
+                    <TableHead className="text-right">HPP Bersih</TableHead>
                     <TableHead className="text-right">Laba Kotor</TableHead>
                     <TableHead className="text-right">Pengeluaran</TableHead>
                     <TableHead className="text-right">Laba Bersih</TableHead>
@@ -252,8 +252,14 @@ export default function ReportsPage() {
                       <TableCell className="text-center font-bold text-xs">
                         {r.transactionCount}
                       </TableCell>
+                      <TableCell className="text-right font-mono text-xs text-muted-foreground">
+                        {formatRupiah(r.grossSales)}
+                      </TableCell>
+                      <TableCell className="text-right font-mono text-xs text-destructive">
+                        {r.totalReturns > 0 ? `-${formatRupiah(r.totalReturns)}` : "Rp 0"}
+                      </TableCell>
                       <TableCell className="text-right font-mono font-semibold text-sm">
-                        {formatRupiah(r.totalRevenue)}
+                        {formatRupiah(r.netRevenue)}
                       </TableCell>
                       <TableCell className="text-right font-mono text-xs text-muted-foreground">
                         {formatRupiah(r.totalCogs)}
@@ -289,16 +295,24 @@ export default function ReportsPage() {
             <CardContent className="space-y-4 font-mono text-sm">
               {/* Revenue */}
               <div className="space-y-2 pb-3 border-b border-border/40">
-                <div className="flex justify-between font-bold text-foreground">
-                  <span>1. PENDAPATAN PENJUALAN KOTOR (OMZET)</span>
-                  <span className="text-emerald-600 font-bold">{formatRupiah(totalRevenuePeriod)}</span>
+                <div className="flex justify-between text-muted-foreground">
+                  <span>1. PENJUALAN KOTOR (GROSS SALES)</span>
+                  <span>{formatRupiah(totalGrossSalesPeriod)}</span>
+                </div>
+                <div className="flex justify-between text-destructive">
+                  <span>   RETUR PENJUALAN</span>
+                  <span>-{formatRupiah(totalReturnsPeriod)}</span>
+                </div>
+                <div className="flex justify-between font-bold pt-2 border-t border-dashed border-border/50 text-foreground">
+                  <span>= PENDAPATAN BERSIH (NET REVENUE)</span>
+                  <span className="text-emerald-600">{formatRupiah(totalNetRevenuePeriod)}</span>
                 </div>
               </div>
 
               {/* COGS */}
               <div className="space-y-2 pb-3 border-b border-border/40">
                 <div className="flex justify-between text-muted-foreground">
-                  <span>2. HARGA POKOK PENJUALAN (HPP / MODAL BARANG)</span>
+                  <span>2. HARGA POKOK PENJUALAN BERSIH (HPP / MODAL BARANG)</span>
                   <span className="text-destructive font-semibold">-{formatRupiah(totalCogsPeriod)}</span>
                 </div>
                 <div className="flex justify-between font-bold pt-2 border-t border-dashed border-border/50 text-foreground">
@@ -403,8 +417,10 @@ export default function ReportsPage() {
                   <TableRow className="bg-muted/40 hover:bg-muted/40">
                     <TableHead>Nama Operator / Kasir</TableHead>
                     <TableHead className="text-center">Jumlah Transaksi</TableHead>
-                    <TableHead className="text-right">Total Penjualan yang Dilayani</TableHead>
-                    <TableHead className="text-right">Rata-rata Nilai Struk (Basket Size)</TableHead>
+                    <TableHead className="text-right">Penjualan Kotor</TableHead>
+                    <TableHead className="text-right">Retur Dilayani</TableHead>
+                    <TableHead className="text-right">Penjualan Bersih</TableHead>
+                    <TableHead className="text-right">Rata-rata Nilai Struk</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -421,8 +437,14 @@ export default function ReportsPage() {
                       <TableCell className="text-center font-bold text-sm font-mono">
                         {c.transactionCount} Transaksi
                       </TableCell>
-                      <TableCell className="text-right font-mono font-bold text-sm text-emerald-600">
+                      <TableCell className="text-right font-mono text-xs text-muted-foreground">
                         {formatRupiah(c.totalSales)}
+                      </TableCell>
+                      <TableCell className="text-right font-mono text-xs text-destructive">
+                        {c.totalReturns > 0 ? `-${formatRupiah(c.totalReturns)}` : "Rp 0"}
+                      </TableCell>
+                      <TableCell className="text-right font-mono font-bold text-sm text-emerald-600">
+                        {formatRupiah(c.netSales)}
                       </TableCell>
                       <TableCell className="text-right font-mono text-sm text-foreground">
                         {formatRupiah(c.averageTransaction)}
