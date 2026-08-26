@@ -132,7 +132,7 @@ export function Sidebar({ collapsed, onToggleCollapse }: SidebarProps) {
           {filteredNavItems.map((item) => {
             const isActive =
               pathname === item.href ||
-              (item.href !== "/dashboard" && pathname.startsWith(item.href));
+              (item.href !== "/" && pathname.startsWith(item.href));
             const Icon = item.icon;
 
             const linkContent = (
