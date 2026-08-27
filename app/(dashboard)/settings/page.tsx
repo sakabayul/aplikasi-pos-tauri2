@@ -58,6 +58,9 @@ import { isTauriEnvironment } from "@/db/connection";
 import { SettingsRepository } from "@/repositories/settings/settings.repository";
 import { UserRepository } from "@/repositories/auth/user.repository";
 import type { ActivityLog } from "@/repositories/audit/audit.repository";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Eye } from "lucide-react";
+
 
 export default function SettingsPage() {
   const [activeTab, setActiveTab] = React.useState("store");
@@ -333,7 +336,7 @@ export default function SettingsPage() {
       />
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
-        <TabsList className="grid grid-cols-4 w-full sm:w-[620px]">
+        <TabsList className="grid grid-cols-4 w-full sm:w-155">
           <TabsTrigger value="store" className="gap-2 text-xs">
             <Store className="h-4 w-4" />
             <span>Toko & Struk</span>
@@ -617,7 +620,7 @@ export default function SettingsPage() {
                 <Table>
                   <TableHeader>
                     <TableRow className="bg-muted/30 hover:bg-muted/30">
-                      <TableHead className="w-[180px]">Waktu Kejadian</TableHead>
+                      <TableHead className="w-45">Waktu Kejadian</TableHead>
                       <TableHead>Pengguna / Operator</TableHead>
                       <TableHead>Aksi Sistem</TableHead>
                       <TableHead>Entitas Terkait</TableHead>
@@ -644,8 +647,22 @@ export default function SettingsPage() {
                         <TableCell className="text-xs text-muted-foreground font-mono">
                           {log.entityType} {log.entityId ? `#${log.entityId}` : ""}
                         </TableCell>
-                        <TableCell className="text-right font-mono text-[11px] text-muted-foreground max-w-[240px] truncate">
-                          {log.metadata ?? "-"}
+                        <TableCell className="text-right">
+                          {log.metadata ? (
+                            <Popover>
+                              <PopoverTrigger asChild>
+                                <Button variant="ghost" size="sm" className="h-7 px-2 text-xs gap-1 font-mono">
+                                  <Eye className="w-3.5 h-3.5" />
+                                  Detail Payload
+                                </Button>
+                              </PopoverTrigger>
+                              <PopoverContent className="w-80 p-3 text-xs font-mono bg-slate-950 text-slate-50 rounded-lg">
+                                <pre className="overflow-x-auto whitespace-pre-wrap">
+                                  {JSON.stringify(typeof log.metadata === "string" ? JSON.parse(log.metadata) : log.metadata, null, 2)}
+                                </pre>
+                              </PopoverContent>
+                            </Popover>
+                          ) : "-"}
                         </TableCell>
                       </TableRow>
                     ))}
