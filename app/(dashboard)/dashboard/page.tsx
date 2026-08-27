@@ -3,6 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { toast } from "sonner";
+import { useRouter } from "next/navigation";
 import {
   Banknote,
   ReceiptText,
@@ -45,6 +46,8 @@ function formatRupiah(amount: number): string {
 }
 
 export default function DashboardPage() {
+  const router = useRouter();
+
   const session = useAuthStore((state) => state.session);
   const [kpis, setKpis] = React.useState<DashboardKPIs | null>(null);
   const [isLoading, setIsLoading] = React.useState(true);
@@ -69,6 +72,22 @@ export default function DashboardPage() {
       active = false;
     };
   }, []);
+
+  React.useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "F4") {
+        e.preventDefault(); // Mencegah fungsi bawaan browser untuk F4 (misal: fokus URL bar pada beberapa browser)
+        router.push("/pos");
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    
+    // Cleanup event listener saat komponen unmount
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [router]);
 
   if (isLoading || !kpis) {
     return (
@@ -264,7 +283,7 @@ export default function DashboardPage() {
           {/* Top 5 Products Table */}
           <Card className="border-border/60 shadow-xs">
             <CardHeader className="flex flex-row items-center justify-between pb-3">
-              <div>
+              <div className="mr-5">
                 <CardTitle className="text-base font-bold">
                   5 Produk Paling Laris Hari Ini
                 </CardTitle>
@@ -338,7 +357,7 @@ export default function DashboardPage() {
               </p>
             </CardHeader>
             <CardContent className="space-y-3">
-              <div className="flex items-center justify-between p-2.5 rounded-lg bg-emerald-500/10 text-xs">
+              <div className="flex flex-wrap items-center justify-between p-2.5 rounded-lg bg-emerald-500/10 text-xs">
                 <div className="flex items-center gap-2 text-emerald-700 dark:text-emerald-300 font-semibold">
                   <ArrowUpRight className="h-4 w-4" />
                   <span>Pendapatan Kotor</span>
@@ -349,7 +368,7 @@ export default function DashboardPage() {
               </div>
 
               {kpis.returnsToday > 0 && (
-                <div className="flex items-center justify-between p-2.5 rounded-lg bg-amber-500/10 text-xs">
+                <div className="flex flex-wrap items-center justify-between p-2.5 rounded-lg bg-amber-500/10 text-xs">
                   <div className="flex items-center gap-2 text-amber-700 dark:text-amber-300 font-semibold">
                     <RotateCcw className="h-4 w-4" />
                     <span>Pengembalian Retur</span>
@@ -360,7 +379,7 @@ export default function DashboardPage() {
                 </div>
               )}
 
-              <div className="flex items-center justify-between p-2.5 rounded-lg bg-red-500/10 text-xs">
+              <div className="flex flex-wrap items-center justify-between p-2.5 rounded-lg bg-red-500/10 text-xs">
                 <div className="flex items-center gap-2 text-destructive font-semibold">
                   <ArrowDownLeft className="h-4 w-4" />
                   <span>Pengeluaran Toko</span>
@@ -370,7 +389,7 @@ export default function DashboardPage() {
                 </span>
               </div>
 
-              <div className="pt-2 border-t border-border/50 flex justify-between items-center text-sm font-bold">
+              <div className="flex-wrap pt-2 border-t border-border/50 flex justify-between items-center text-sm font-bold">
                 <span>Kas Bersih Hari Ini:</span>
                 <span className="font-mono text-primary text-base">
                   {formatRupiah(kpis.netSalesToday - kpis.expensesToday)}
@@ -384,7 +403,7 @@ export default function DashboardPage() {
             <CardHeader className="pb-2">
               <CardTitle className="text-sm font-bold">Menu Cepat</CardTitle>
             </CardHeader>
-            <CardContent className="grid grid-cols-2 gap-2">
+            <CardContent className="grid grid-cols-1 xl:grid-cols-2 gap-2">
               <Link href="/products">
                 <Button variant="outline" className="w-full justify-start text-xs gap-2 h-9">
                   <Package className="h-3.5 w-3.5" />

@@ -1,6 +1,5 @@
 "use client";
 
-import * as React from "react";
 import { useTheme } from "next-themes";
 import { useRouter } from "next/navigation";
 import {
@@ -8,7 +7,6 @@ import {
   Moon,
   Laptop,
   LogOut,
-  Search,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -20,6 +18,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useAuthStore } from "@/stores/auth.store";
+import { GlobalSearch } from "@/components/header/global-search";
+
 
 export function Header() {
   const { theme, setTheme } = useTheme();
@@ -37,8 +37,7 @@ export function Header() {
       {/* Left side: Quick Status / Search indicator */}
       <div className="flex items-center gap-3">
         <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-lg border border-border/60 bg-muted/30 text-xs text-muted-foreground">
-          <Search className="h-3.5 w-3.5" />
-          <span>Tekan <kbd className="font-mono bg-muted px-1.5 py-0.5 rounded border border-border">Ctrl+K</kbd> untuk pencarian cepat</span>
+          <GlobalSearch />
         </div>
       </div>
 
@@ -85,7 +84,7 @@ export function Header() {
               <div className="flex h-5 w-5 items-center justify-center rounded-full bg-primary text-primary-foreground text-[11px] font-bold">
                 {session?.name ? session.name[0].toUpperCase() : "U"}
               </div>
-              <span className="hidden sm:inline-block text-xs font-semibold max-w-[120px] truncate">
+              <span className="hidden sm:inline-block text-xs font-semibold max-w-30 truncate">
                 {session?.name ?? "User"}
               </span>
             </Button>

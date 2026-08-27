@@ -43,16 +43,20 @@ interface RowRecentTx {
 
 export class DashboardRepository extends BaseRepository {
   async getDashboardData(): Promise<DashboardKPIs> {
-    // 1. Dapatkan tanggal hari ini dalam format YYYY-MM-DD lokal
-    const now = new Date();
-    const yyyy = now.getFullYear();
-    const mm = String(now.getMonth() + 1).padStart(2, "0");
-    const dd = String(now.getDate()).padStart(2, "0");
-    const todayStr = `${yyyy}-${mm}-${dd}`;
+    // 1. Tentukan Awal Hari Ini (00:00:00.000 WIB lokal)
+    const startOfToday = new Date();
+    startOfToday.setHours(0, 0, 0, 0);
 
-    // Gunakan wildcard atau pembandingan tanggal string SQLite yang konsisten (mendukung ISO string & SQLite format)
-    const dateFromISO = `${todayStr}T00:00:00.000Z`;
-    const dateToISO = `${todayStr}T23:59:59.999Z`;
+    // 2. Tentukan Akhir Hari Ini (23:59:59.999 WIB lokal)
+    const endOfToday = new Date();
+    endOfToday.setHours(23, 59, 59, 999);
+
+    // 3. Konversi ke ISO String UTC murni (otomatis dikurangi 7 jam ke UTC)
+    const dateFromISO = startOfToday.toISOString(); 
+    // Hasil untuk 27 Ags WIB: "2026-08-26T17:00:00.000Z"
+
+    const dateToISO = endOfToday.toISOString();     
+    // Hasil untuk 27 Ags WIB: "2026-08-27T16:59:59.999Z"
 
     // 1. Total Omzet Kotor & Jumlah Transaksi Hari Ini
     const salesRows = await this.select<RowTodaySales>(
@@ -65,7 +69,7 @@ export class DashboardRepository extends BaseRepository {
            created_at LIKE $1 || '%' 
            OR (created_at >= $2 AND created_at <= $3)
          );`,
-      [todayStr, dateFromISO, dateToISO]
+      [startOfToday, dateFromISO, dateToISO]
     );
 
     // 2. Total Nominal Retur Hari Ini
@@ -74,7 +78,7 @@ export class DashboardRepository extends BaseRepository {
        FROM returns
        WHERE created_at LIKE $1 || '%' 
           OR (created_at >= $2 AND created_at <= $3);`,
-      [todayStr, dateFromISO, dateToISO]
+      [startOfToday, dateFromISO, dateToISO]
     );
 
     // 3. HPP Penjualan dan HPP Retur Hari Ini
@@ -98,7 +102,7 @@ export class DashboardRepository extends BaseRepository {
           WHERE r.created_at LIKE $1 || '%' 
              OR (r.created_at >= $2 AND r.created_at <= $3)
         ) as returned_hpp;`,
-      [todayStr, dateFromISO, dateToISO]
+      [startOfToday, dateFromISO, dateToISO]
     );
 
     // 4. Pengeluaran Operasional Hari Ini
@@ -107,7 +111,7 @@ export class DashboardRepository extends BaseRepository {
        FROM expenses
        WHERE created_at LIKE $1 || '%' 
           OR (created_at >= $2 AND created_at <= $3);`,
-      [todayStr, dateFromISO, dateToISO]
+      [startOfToday, dateFromISO, dateToISO]
     );
 
     // 5. Total Produk Stok Menipis (Stok <= Min Stock)
@@ -145,7 +149,7 @@ export class DashboardRepository extends BaseRepository {
        HAVING total_qty > 0
        ORDER BY total_qty DESC
        LIMIT 5;`,
-      [todayStr, dateFromISO, dateToISO]
+      [startOfToday, dateFromISO, dateToISO]
     );
 
     // 7. 5 Transaksi Terakhir (Termasuk Kalkulasi Nominal Retur per Struk)

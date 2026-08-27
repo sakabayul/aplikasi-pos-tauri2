@@ -102,7 +102,7 @@ export function Sidebar({ collapsed, onToggleCollapse }: SidebarProps) {
       <aside
         className={cn(
           "relative flex flex-col border-r border-border/60 bg-sidebar text-sidebar-foreground transition-all duration-300 select-none z-30 shrink-0",
-          collapsed ? "w-16" : "w-64"
+          collapsed ? "w-18" : "w-64"
         )}
       >
         {/* Branding Header */}

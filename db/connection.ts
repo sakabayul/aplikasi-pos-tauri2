@@ -7,6 +7,7 @@
 
 import Database, { type QueryResult } from "@tauri-apps/plugin-sql";
 import { DB_NAME } from "@/constants/app";
+// import { resetDatabase } from "@/db/reset";
 
 export interface DbHandle {
   execute(query: string, bindValues?: unknown[]): Promise<QueryResult>;
@@ -39,6 +40,12 @@ export async function getDb(): Promise<DbHandle> {
 
   _connectionPromise = (async () => {
     try {
+      // if (confirm("Apakah Anda yakin ingin menghapus SELURUH data transaksi, stok, dan produk?")) {
+      //   await resetDatabase();
+      //   // Sangat disarankan untuk reload window agar state di memori bersih total
+      //   window.location.reload(); 
+      // }
+      
       // Connect using the path formatted for Tauri SQL plugin
       const db = await Database.load(`sqlite:${DB_NAME}`);
       

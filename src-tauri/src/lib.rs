@@ -1,6 +1,6 @@
 const DB_NAME: &str = "pos_toko.db";
 
-use chrono::Local;
+use chrono::{Local, SecondsFormat, Utc};
 use rusqlite::{params, Connection, OptionalExtension};
 use serde::Deserialize;
 use std::collections::HashMap;
@@ -77,7 +77,7 @@ fn checkout_transaction(
         .transaction()
         .map_err(|error| error.to_string())?;
     let result = (|| -> rusqlite::Result<CheckoutResponse> {
-        let now = Local::now().to_rfc3339();
+        let now = Utc::now().to_rfc3339_opts(SecondsFormat::Millis, true);
         let prefix = format!("INV-{}", Local::now().format("%Y%m%d%H%M%S"));
         let last_invoice: Option<String> = transaction
       .query_row(

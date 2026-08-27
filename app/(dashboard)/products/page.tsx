@@ -311,7 +311,7 @@ export default function ProductsPage() {
             value={selectedCategoryId}
             onValueChange={setSelectedCategoryId}
           >
-            <SelectTrigger className="w-[180px]">
+            <SelectTrigger className="w-45">
               <SelectValue placeholder="Semua Kategori" />
             </SelectTrigger>
             <SelectContent>
@@ -352,7 +352,7 @@ export default function ProductsPage() {
           <Table>
             <TableHeader>
               <TableRow className="bg-muted/40 hover:bg-muted/40">
-                <TableHead className="w-[110px]">SKU</TableHead>
+                <TableHead className="w-27.5">SKU</TableHead>
                 <TableHead>Nama Produk</TableHead>
                 <TableHead>Kategori</TableHead>
                 <TableHead className="text-right">Harga Beli</TableHead>
