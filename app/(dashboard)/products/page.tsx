@@ -50,6 +50,9 @@ import type {
   Category,
   CreateProductInput,
 } from "@/domain/products/types";
+import { CurrencyInput } from "@/components/forms/currency-input";
+import { QuantityInput } from "@/components/forms/quantity-input";
+
 
 function formatRupiah(amount: number): string {
   return new Intl.NumberFormat("id-ID", {
@@ -148,7 +151,7 @@ export default function ProductsPage() {
     setFormCategoryId(categories[0]?.id.toString() ?? "");
     setCostPrice(0);
     setSellingPrice(0);
-    setStock(0);
+    setStock(1);
     setMinStock(5);
     setUnit("pcs");
     setIsProductModalOpen(true);
@@ -524,23 +527,21 @@ export default function ProductsPage() {
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
                 <Label htmlFor="costPrice">Harga Beli / Pokok (Rp) *</Label>
-                <Input
+                <CurrencyInput
                   id="costPrice"
-                  type="number"
-                  min={0}
                   value={costPrice}
-                  onChange={(e) => setCostPrice(Number(e.target.value))}
+                  onValueChange={(value) => setCostPrice(value)}
+                  placeholder="0"
                   required
                 />
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="sellingPrice">Harga Jual (Rp) *</Label>
-                <Input
+                <CurrencyInput
                   id="sellingPrice"
-                  type="number"
-                  min={0}
                   value={sellingPrice}
-                  onChange={(e) => setSellingPrice(Number(e.target.value))}
+                  onValueChange={(value) => setSellingPrice(value)}
+                  placeholder="0"
                   required
                 />
               </div>
@@ -549,12 +550,12 @@ export default function ProductsPage() {
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
                 <Label htmlFor="stock">Stok Awal</Label>
-                <Input
+                <QuantityInput
                   id="stock"
-                  type="number"
-                  min={0}
                   value={stock}
-                  onChange={(e) => setStock(Number(e.target.value))}
+                  min={0}
+                  onValueChange={(newQty) => setStock(newQty)}
+                  placeholder="0"
                   disabled={Boolean(editingProduct)}
                 />
                 {editingProduct && (
@@ -565,12 +566,12 @@ export default function ProductsPage() {
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="minStock">Batas Minimum Stok Alert</Label>
-                <Input
+                <QuantityInput
                   id="minStock"
-                  type="number"
-                  min={0}
                   value={minStock}
-                  onChange={(e) => setMinStock(Number(e.target.value))}
+                  min={0}
+                  onValueChange={(value) => setMinStock(value)}
+                  placeholder="0"
                 />
               </div>
             </div>

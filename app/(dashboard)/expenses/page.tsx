@@ -50,6 +50,7 @@ import { cashService } from "@/services/cash/cash.service";
 import { useAuthStore } from "@/stores/auth.store";
 import type { Expense, ExpenseCategory } from "@/domain/expenses/types";
 import { CashSessionStatus, type CashSession } from "@/domain/cash/types";
+import { CurrencyInput } from "@/components/forms/currency-input";
 
 
 function formatRupiah(amount: number): string {
@@ -634,12 +635,10 @@ export default function ExpensesPage() {
 
             <div className="space-y-1.5">
               <Label htmlFor="amount">Nominal Biaya (Rp) *</Label>
-              <Input
+              <CurrencyInput
                 id="amount"
-                type="number"
-                min={1}
-                value={expenseData.amount === 0 ? "" : expenseData.amount}
-                onChange={(e) => setExpenseData({ ...expenseData, amount: Number(e.target.value) })}
+                value={expenseData.amount}
+                onValueChange={(val) => setExpenseData({ ...expenseData, amount: val })}
                 className="font-mono text-base font-bold"
                 placeholder="0"
                 required
@@ -676,15 +675,14 @@ export default function ExpensesPage() {
           <form onSubmit={handleOpenShift} className="space-y-4 py-2">
             <div className="space-y-1.5">
               <Label htmlFor="openingBal">Modal Awal / Uang Kembalian (Rp) *</Label>
-              <Input
+              <CurrencyInput
                 id="openingBal"
-                type="number"
-                min={0}
-                value={openingBalance === 0 ? "" : openingBalance}
-                onChange={(e) => setOpeningBalance(Number(e.target.value))}
+                value={openingBalance}
+                onValueChange={(value) => setOpeningBalance(value)}
                 className="text-xl font-mono font-bold h-12 text-center"
                 autoFocus
                 required
+                placeholder="0"
               />
             </div>
 

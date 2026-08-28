@@ -46,6 +46,8 @@ import { inventoryService } from "@/services/inventory/inventory.service";
 import { useAuthStore } from "@/stores/auth.store";
 import { MovementType, type StockMovement } from "@/domain/inventory/types";
 import type { ProductWithCategory } from "@/domain/products/types";
+import { QuantityInput } from "@/components/forms/quantity-input";
+
 
 const MOVEMENT_TYPE_LABELS: Record<MovementType, { label: string; isAddition: boolean; color: string }> = {
   [MovementType.INITIAL]: { label: "Stok Awal", isAddition: true, color: "text-blue-600 bg-blue-500/10 border-blue-500/20" },
@@ -456,12 +458,12 @@ export default function InventoryPage() {
 
             <div className="space-y-1.5">
               <Label htmlFor="adjQty">Jumlah Kuantitas *</Label>
-              <Input
+              <QuantityInput
                 id="adjQty"
-                type="number"
-                min={1}
                 value={quantity}
-                onChange={(e) => setQuantity(Number(e.target.value))}
+                min={1}
+                onValueChange={(value) => setQuantity(value)}
+                placeholder="0"
                 required
               />
             </div>

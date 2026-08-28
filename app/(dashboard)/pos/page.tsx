@@ -50,6 +50,9 @@ import { PaymentMethod } from "@/domain/transactions/types";
 import type { ProductWithCategory, Category } from "@/domain/products/types";
 import type { Customer } from "@/domain/customers/types";
 import type { ReceiptData } from "@/services/printing/receipt.types";
+import { CurrencyInput } from "@/components/forms/currency-input";
+import { QuantityInput } from "@/components/forms/quantity-input";
+
 
 function formatRupiah(amount: number): string {
   return new Intl.NumberFormat("id-ID", {
@@ -517,13 +520,10 @@ export default function POSPage() {
                       >
                         <Minus className="h-3 w-3" />
                       </Button>
-                      <Input
-                        type="number"
-                        min={1}
+                      <QuantityInput
                         value={item.quantity}
-                        onChange={(e) =>
-                          updateQuantity(item.productId, Number(e.target.value))
-                        }
+                        min={1}
+                        onValueChange={(newQty) => updateQuantity(item.productId, newQty)}
                         className="h-7 w-12 border-0 rounded-none text-center font-bold text-xs p-0 focus-visible:ring-0"
                       />
                       <Button
@@ -557,13 +557,13 @@ export default function POSPage() {
             {/* Transaction Discount Input */}
             <div className="flex items-center justify-between text-muted-foreground">
               <span>Diskon Total (Rp):</span>
-              <Input
-                type="number"
-                min={0}
-                value={transactionDiscount === 0 ? "" : transactionDiscount}
-                placeholder="0"
-                onChange={(e) => setTransactionDiscount(Number(e.target.value))}
+              <CurrencyInput
+                value={transactionDiscount}
+                onValueChange={(value) => setTransactionDiscount(value)}
                 className="h-6 w-28 text-right text-xs font-mono py-0 px-2 bg-background"
+                autoFocus
+                required
+                placeholder="0"
               />
             </div>
 
@@ -613,15 +613,15 @@ export default function POSPage() {
               <Label htmlFor="cashReceived" className="text-sm font-semibold">
                 Uang Diterima (Rp) *
               </Label>
-              <Input
+              <CurrencyInput
                 id="cashReceived"
-                type="number"
-                min={0}
-                value={cashReceived === 0 ? "" : cashReceived}
-                onChange={(e) => setCashReceived(Number(e.target.value))}
+                prefix="Rp"
+                value={cashReceived}
+                onValueChange={(val) => setCashReceived(val)}
                 className="text-xl font-mono font-bold h-12 bg-background text-center"
                 autoFocus
                 required
+                placeholder="0"
               />
             </div>
 
