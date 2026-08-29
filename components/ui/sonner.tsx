@@ -12,6 +12,8 @@ const Toaster = ({ ...props }: ToasterProps) => {
     <Sonner
       theme={theme as ToasterProps["theme"]}
       className="toaster group"
+      expand={true} // <-- Membuka tumpukan toast agar sejajar
+      visibleToasts={3} // <-- Opsional: jumlah maksimal toast yang tampil bersamaan (default: 3)
       toastOptions={{
         classNames: {
           toast:
