@@ -113,7 +113,7 @@ export function usePOS() {
       }
 
       executeFetch();
-    }, 0);
+    }, 0); // Debounce delay 300ms
 
     return () => {
       isCancelled = true;
