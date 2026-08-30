@@ -2,20 +2,13 @@ import * as React from "react";
 
 import { Users, Banknote, Receipt } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { formatRupiah } from "@/lib/utils";
 
 
 interface CustomerKPIsProps {
   totalCustomers: number;
   totalSpentByMembers: number;
   averageSpent: number;
-}
-
-function formatRupiah(amount: number): string {
-  return new Intl.NumberFormat("id-ID", {
-    style: "currency",
-    currency: "IDR",
-    maximumFractionDigits: 0,
-  }).format(amount);
 }
 
 export const CustomerKPIs = React.memo(function CustomerKPIs({

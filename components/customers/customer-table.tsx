@@ -12,6 +12,8 @@ import {
 import { EmptyState } from "@/components/feedback/empty-state";
 import { LoadingState } from "@/components/feedback/loading-state";
 import type { CustomerWithStats } from "@/hooks/use-customers";
+import { formatRupiah } from "@/lib/utils";
+
 
 interface CustomerTableProps {
   customers: CustomerWithStats[];
@@ -19,14 +21,6 @@ interface CustomerTableProps {
   onEdit: (customer: CustomerWithStats) => void;
   onDelete: (customer: CustomerWithStats) => void;
   onCreateNew: () => void;
-}
-
-function formatRupiah(amount: number): string {
-  return new Intl.NumberFormat("id-ID", {
-    style: "currency",
-    currency: "IDR",
-    maximumFractionDigits: 0,
-  }).format(amount);
 }
 
 export const CustomerTable = React.memo(function CustomerTable({

@@ -1,13 +1,6 @@
-import * as React from "react";
 import type { ReceiptData, ReceiptPaperFormat } from "@/services/printing/receipt.types";
+import { formatRupiah } from "@/lib/utils";
 
-function formatRupiah(amount: number): string {
-  return new Intl.NumberFormat("id-ID", {
-    style: "currency",
-    currency: "IDR",
-    maximumFractionDigits: 0,
-  }).format(amount);
-}
 
 interface ReceiptViewProps {
   data: ReceiptData;

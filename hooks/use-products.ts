@@ -7,14 +7,8 @@ import type {
   Category,
   CreateProductInput,
 } from "@/domain/products/types";
+import { formatRupiah } from "@/lib/utils";
 
-export function formatRupiah(amount: number): string {
-  return new Intl.NumberFormat("id-ID", {
-    style: "currency",
-    currency: "IDR",
-    maximumFractionDigits: 0,
-  }).format(amount);
-}
 
 export function useProducts() {
   const [products, setProducts] = React.useState<ProductWithCategory[]>([]);
