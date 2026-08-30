@@ -1,0 +1,234 @@
+import * as React from "react";
+import { toast } from "sonner";
+import { printingService } from "@/services/printing/printing.service";
+import { backupService } from "@/services/backup/backup.service";
+import { authService } from "@/services/auth/auth.service";
+import { auditService } from "@/services/audit/audit.service";
+import { UserRole, UserStatus, type User } from "@/domain/auth/types";
+import { isTauriEnvironment } from "@/db/connection";
+import { SettingsRepository } from "@/repositories/settings/settings.repository";
+import { UserRepository } from "@/repositories/auth/user.repository";
+import type { ActivityLog } from "@/repositories/audit/audit.repository";
+
+export function useSettings() {
+  const [activeTab, setActiveTab] = React.useState("store");
+  const [isLoading, setIsLoading] = React.useState(true);
+  const [isSaving, setIsSaving] = React.useState(false);
+
+  // Form & Domain States
+  const [storeSettings, setStoreSettings] = React.useState({
+    store_name: "Toko Retail Sejahtera",
+    store_address: "Jl. Merdeka No. 123, Jakarta",
+    store_phone: "0812-3456-7890",
+    store_email: "info@tokosejahtera.com",
+    receipt_footer:
+      "Terima kasih atas kunjungan Anda!\nBarang yang sudah dibeli tidak dapat ditukar/dikembalikan.",
+    printer_paper_width: "58mm",
+  });
+
+  const [users, setUsers] = React.useState<User[]>([]);
+  const [auditLogs, setAuditLogs] = React.useState<ActivityLog[]>([]);
+
+  // Dialog & File Input States
+  const [isAddUserOpen, setIsAddUserOpen] = React.useState(false);
+  const [newUserData, setNewUserData] = React.useState({
+    name: "",
+    username: "",
+    password: "",
+    role: UserRole.CASHIER,
+  });
+
+  const [restoreJsonContent, setRestoreJsonContent] = React.useState<string | null>(null);
+  const [isConfirmRestoreOpen, setIsConfirmRestoreOpen] = React.useState(false);
+  const fileInputRef = React.useRef<HTMLInputElement>(null);
+
+  // Centralized Data Fetcher
+  const loadAll = React.useCallback(async () => {
+    try {
+      if (isTauriEnvironment()) {
+        const setRepo = new SettingsRepository();
+        const userRepo = new UserRepository();
+        const [savedSettings, userList, logResult] = await Promise.all([
+          setRepo.getAll(),
+          userRepo.findAll(),
+          auditService.getLogs(100),
+        ]);
+
+        setStoreSettings({
+          store_name: savedSettings.store_name ?? "Toko Retail Sejahtera",
+          store_address: savedSettings.store_address ?? "Jl. Merdeka No. 123, Jakarta",
+          store_phone: savedSettings.store_phone ?? "0812-3456-7890",
+          store_email: savedSettings.store_email ?? "info@tokosejahtera.com",
+          receipt_footer: savedSettings.receipt_footer ?? "Terima kasih atas kunjungan Anda!",
+          printer_paper_width: savedSettings.printer_paper_width ?? "58mm",
+        });
+
+        setUsers(userList);
+        setAuditLogs(logResult.data);
+      } else {
+        const logResult = await auditService.getLogs(100);
+        setAuditLogs(logResult.data);
+        setUsers([
+          {
+            id: 1,
+            username: "admin",
+            name: "Administrator Toko",
+            role: UserRole.ADMIN,
+            status: UserStatus.ACTIVE,
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
+          },
+          {
+            id: 2,
+            username: "kasir",
+            name: "Kasir Toko",
+            role: UserRole.CASHIER,
+            status: UserStatus.ACTIVE,
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
+          },
+        ]);
+      }
+    } catch (err) {
+      toast.error("Gagal memuat pengaturan.");
+      console.error(err);
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  React.useEffect(() => {
+    const timer = setTimeout(() => {
+      loadAll();
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [loadAll]);
+
+  // Handlers
+  const handleSaveSettings = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsSaving(true);
+    try {
+      if (isTauriEnvironment()) {
+        const setRepo = new SettingsRepository();
+        for (const [key, val] of Object.entries(storeSettings)) {
+          await setRepo.set(key, val);
+        }
+      }
+      await auditService.log(1, "SETTINGS_UPDATE", "settings", null, storeSettings);
+      toast.success("Pengaturan toko & struk berhasil disimpan!");
+      await loadAll();
+    } catch (err) {
+      toast.error("Gagal menyimpan pengaturan.");
+      console.error(err);
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleTestPrint = () => {
+    try {
+      printingService.printTestReceipt(storeSettings.printer_paper_width as "58mm" | "80mm");
+      toast.success("Struk uji coba telah dikirim ke printer.");
+    } catch (err) {
+      toast.error("Gagal mencetak struk uji coba.");
+      console.error(err);
+    }
+  };
+
+  const handleCreateUser = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newUserData.username || !newUserData.password || !newUserData.name) {
+      toast.error("Semua field wajib diisi.");
+      return;
+    }
+
+    try {
+      const res = await authService.createUser({
+        name: newUserData.name,
+        username: newUserData.username,
+        password: newUserData.password,
+        role: newUserData.role,
+      });
+
+      if (!res.success) {
+        toast.error(res.error);
+        return;
+      }
+
+      await auditService.log(1, "USER_CREATE", "user", null, {
+        username: newUserData.username,
+        role: newUserData.role,
+      });
+
+      toast.success(`Pengguna '${newUserData.name}' berhasil didaftarkan!`);
+      setIsAddUserOpen(false);
+      setNewUserData({
+        name: "",
+        username: "",
+        password: "",
+        role: UserRole.CASHIER,
+      });
+      await loadAll();
+    } catch (err) {
+      toast.error("Terjadi kesalahan.");
+      console.error(err);
+    }
+  };
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const content = event.target?.result as string;
+      setRestoreJsonContent(content);
+      setIsConfirmRestoreOpen(true);
+    };
+    reader.readAsText(file);
+    e.target.value = "";
+  };
+
+  const handleExecuteRestore = async () => {
+    if (!restoreJsonContent) return;
+    try {
+      const res = await backupService.restoreBackupJson(restoreJsonContent);
+      if (!res.success) {
+        toast.error(res.error);
+        return;
+      }
+      await auditService.log(1, "DATABASE_RESTORE", "database", null, { source: "json_file" });
+      toast.success("Database berhasil dipulihkan secara sempurna!");
+      setIsConfirmRestoreOpen(false);
+      setRestoreJsonContent(null);
+      await loadAll();
+    } catch (err) {
+      toast.error("Gagal memulihkan database.");
+      console.error(err);
+    }
+  };
+
+  return {
+    activeTab,
+    setActiveTab,
+    isLoading,
+    isSaving,
+    storeSettings,
+    setStoreSettings,
+    users,
+    auditLogs,
+    isAddUserOpen,
+    setIsAddUserOpen,
+    newUserData,
+    setNewUserData,
+    isConfirmRestoreOpen,
+    setIsConfirmRestoreOpen,
+    fileInputRef,
+    handleSaveSettings,
+    handleTestPrint,
+    handleCreateUser,
+    handleFileChange,
+    handleExecuteRestore,
+  };
+}
