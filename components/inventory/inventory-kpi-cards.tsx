@@ -27,7 +27,7 @@ export const InventoryKpiCards = React.memo(function InventoryKpiCards({
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
       <Card className="border-border/60">
-        <CardHeader className="flex flex-row items-center justify-between pb-2">
+        <CardHeader className="flex flex-row justify-between pb-2">
           <CardTitle className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
             Total Jenis Produk
           </CardTitle>
@@ -40,7 +40,7 @@ export const InventoryKpiCards = React.memo(function InventoryKpiCards({
       </Card>
 
       <Card className="border-border/60">
-        <CardHeader className="flex flex-row items-center justify-between pb-2">
+        <CardHeader className="flex flex-row justify-between pb-2">
           <CardTitle className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
             Total Kuantitas Fisik
           </CardTitle>
@@ -53,7 +53,7 @@ export const InventoryKpiCards = React.memo(function InventoryKpiCards({
       </Card>
 
       <Card className="border-border/60">
-        <CardHeader className="flex flex-row items-center justify-between pb-2">
+        <CardHeader className="flex flex-row justify-between pb-2">
           <CardTitle className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
             Stok Menipis
           </CardTitle>
@@ -68,7 +68,7 @@ export const InventoryKpiCards = React.memo(function InventoryKpiCards({
       </Card>
 
       <Card className="border-border/60">
-        <CardHeader className="flex flex-row items-center justify-between pb-2">
+        <CardHeader className="flex flex-row justify-between pb-2">
           <CardTitle className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
             Habis (Out of Stock)
           </CardTitle>
