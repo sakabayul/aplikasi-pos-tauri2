@@ -74,6 +74,16 @@ export default function SettingsPage() {
           <BackupRestoreTab
             fileInputRef={s.fileInputRef}
             onFileChange={s.handleFileChange}
+            exportFilterMode={s.exportFilterMode}
+            setExportFilterMode={s.setExportFilterMode}
+            exportPreset={s.exportPreset}
+            setExportPreset={s.setExportPreset}
+            exportDateFrom={s.exportDateFrom}
+            setExportDateFrom={s.setExportDateFrom}
+            exportDateTo={s.exportDateTo}
+            setExportDateTo={s.setExportDateTo}
+            onExportTransactionsCsv={s.handleExportTransactionsCsv}
+            onExportExpensesCsv={s.handleExportExpensesCsv}
           />
         </TabsContent>
 

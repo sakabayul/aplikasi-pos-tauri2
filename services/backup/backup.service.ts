@@ -305,14 +305,45 @@ export class BackupService {
     this.downloadFile(csvLines.join("\n"), filename, "text/csv;charset=utf-8;");
   }
 
-  async exportTransactionsCsv(): Promise<void> {
-    const rows = isTauriEnvironment()
+  async exportTransactionsCsv(dateFrom?: string, dateTo?: string): Promise<void> {
+    let rows = isTauriEnvironment()
       ? await this.repo.getAllTransactionsRaw()
       : [
-          { invoice_number: "INV-20260825-0001", datetime: new Date().toISOString(), cashier: "Admin", customer: "Umum", subtotal: 35000, discount: 0, total_amount: 35000, payment_method: "cash", payment_status: "completed" },
+          {
+            invoice_number: "INV-20260825-0001",
+            datetime: new Date().toISOString(),
+            cashier: "Admin",
+            customer: "Umum",
+            subtotal: 35000,
+            discount: 0,
+            total_amount: 35000,
+            payment_method: "cash",
+            payment_status: "completed",
+          },
         ];
 
-    const headers = ["No. Invoice", "Waktu Transaksi", "Kasir", "Pelanggan", "Subtotal", "Diskon", "Total Belanja", "Metode Bayar", "Status"];
+    // Filter berdasarkan rentang tanggal jika parameter diberikan
+    if (dateFrom || dateTo) {
+      rows = rows.filter((r) => {
+        if (!r.datetime) return false;
+        const rowDate = String(r.datetime).substring(0, 10); // Mengambil format YYYY-MM-DD
+        if (dateFrom && rowDate < dateFrom) return false;
+        if (dateTo && rowDate > dateTo) return false;
+        return true;
+      });
+    }
+
+    const headers = [
+      "No. Invoice",
+      "Waktu Transaksi",
+      "Kasir",
+      "Pelanggan",
+      "Subtotal",
+      "Diskon",
+      "Total Belanja",
+      "Metode Bayar",
+      "Status",
+    ];
     const csvLines = [headers.join(",")];
 
     for (const r of rows) {
@@ -331,16 +362,33 @@ export class BackupService {
       );
     }
 
-    const filename = `transaksi_${new Date().toISOString().split("T")[0]}.csv`;
+    const filename = `transaksi_${dateFrom || "all"}_sd_${dateTo || "all"}.csv`;
     this.downloadFile(csvLines.join("\n"), filename, "text/csv;charset=utf-8;");
   }
 
-  async exportExpensesCsv(): Promise<void> {
-    const rows = isTauriEnvironment()
+  async exportExpensesCsv(dateFrom?: string, dateTo?: string): Promise<void> {
+    let rows = isTauriEnvironment()
       ? await this.repo.getAllExpensesRaw()
       : [
-          { datetime: new Date().toISOString(), category: "Operasional", description: "Beli kantong kresek", amount: 35000, created_by: "Admin" },
+          {
+            datetime: new Date().toISOString(),
+            category: "Operasional",
+            description: "Beli kantong kresek",
+            amount: 35000,
+            created_by: "Admin",
+          },
         ];
+
+    // Filter berdasarkan rentang tanggal jika parameter diberikan
+    if (dateFrom || dateTo) {
+      rows = rows.filter((r) => {
+        if (!r.datetime) return false;
+        const rowDate = String(r.datetime).substring(0, 10); // Mengambil format YYYY-MM-DD
+        if (dateFrom && rowDate < dateFrom) return false;
+        if (dateTo && rowDate > dateTo) return false;
+        return true;
+      });
+    }
 
     const headers = ["Waktu", "Kategori", "Keterangan", "Nominal", "Dicatat Oleh"];
     const csvLines = [headers.join(",")];
@@ -357,7 +405,7 @@ export class BackupService {
       );
     }
 
-    const filename = `pengeluaran_${new Date().toISOString().split("T")[0]}.csv`;
+    const filename = `pengeluaran_${dateFrom || "all"}_sd_${dateTo || "all"}.csv`;
     this.downloadFile(csvLines.join("\n"), filename, "text/csv;charset=utf-8;");
   }
 }

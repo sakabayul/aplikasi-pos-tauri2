@@ -29,6 +29,12 @@ export function useSettings() {
   const [users, setUsers] = React.useState<User[]>([]);
   const [auditLogs, setAuditLogs] = React.useState<ActivityLog[]>([]);
 
+  // Date Filter Export States
+  const [exportFilterMode, setExportFilterMode] = React.useState<"preset" | "range">("preset");
+  const [exportPreset, setExportPreset] = React.useState("month");
+  const [exportDateFrom, setExportDateFrom] = React.useState("");
+  const [exportDateTo, setExportDateTo] = React.useState("");
+
   // Dialog & File Input States
   const [isAddUserOpen, setIsAddUserOpen] = React.useState(false);
   const [newUserData, setNewUserData] = React.useState({
@@ -104,7 +110,62 @@ export function useSettings() {
     return () => clearTimeout(timer);
   }, [loadAll]);
 
-  // Handlers
+  // Helper untuk mendapatkan rentang tanggal aktual
+  const getResolvedExportDates = React.useCallback(() => {
+    if (exportFilterMode === "range") {
+      return {
+        dateFrom: exportDateFrom || undefined,
+        dateTo: exportDateTo || undefined,
+      };
+    }
+
+    const now = new Date();
+    const dateTo = now.toISOString().split("T")[0];
+    let dateFrom: string;
+
+    if (exportPreset === "today") {
+      dateFrom = dateTo;
+    } else if (exportPreset === "7days") {
+      const d = new Date(now);
+      d.setDate(d.getDate() - 7);
+      dateFrom = d.toISOString().split("T")[0];
+    } else if (exportPreset === "month") {
+      const d = new Date(now.getFullYear(), now.getMonth(), 1);
+      dateFrom = d.toISOString().split("T")[0];
+    } else {
+      // year
+      const d = new Date(now.getFullYear(), 0, 1);
+      dateFrom = d.toISOString().split("T")[0];
+    }
+
+    return { dateFrom, dateTo };
+  }, [exportFilterMode, exportPreset, exportDateFrom, exportDateTo]);
+
+  // Handler Export CSV dengan Filter Tanggal
+  const handleExportTransactionsCsv = React.useCallback(() => {
+    try {
+      const { dateFrom, dateTo } = getResolvedExportDates();
+      // Mengirimkan parameter rentang tanggal ke service
+      backupService.exportTransactionsCsv(dateFrom, dateTo);
+      toast.success("Ekspor riwayat penjualan CSV berhasil diunduh.");
+    } catch (err) {
+      toast.error("Gagal mengekspor riwayat penjualan.");
+      console.error(err);
+    }
+  }, [getResolvedExportDates]);
+
+  const handleExportExpensesCsv = React.useCallback(() => {
+    try {
+      const { dateFrom, dateTo } = getResolvedExportDates();
+      // Mengirimkan parameter rentang tanggal ke service
+      backupService.exportExpensesCsv(dateFrom, dateTo);
+      toast.success("Ekspor pengeluaran toko CSV berhasil diunduh.");
+    } catch (err) {
+      toast.error("Gagal mengekspor pengeluaran toko.");
+      console.error(err);
+    }
+  }, [getResolvedExportDates]);
+
   const handleSaveSettings = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSaving(true);
@@ -225,6 +286,17 @@ export function useSettings() {
     isConfirmRestoreOpen,
     setIsConfirmRestoreOpen,
     fileInputRef,
+    // Date Filter States & Handlers
+    exportFilterMode,
+    setExportFilterMode,
+    exportPreset,
+    setExportPreset,
+    exportDateFrom,
+    setExportDateFrom,
+    exportDateTo,
+    setExportDateTo,
+    handleExportTransactionsCsv,
+    handleExportExpensesCsv,
     handleSaveSettings,
     handleTestPrint,
     handleCreateUser,
