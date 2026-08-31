@@ -82,8 +82,8 @@ class BackupRepository extends BaseRepository {
         await db.execute(`DELETE FROM ${tbl};`);
       }
 
-      // Re-insert from payload
       const d = payload.data;
+
       if (d.users) {
         for (const u of d.users as Record<string, unknown>[]) {
           await db.execute(
@@ -124,6 +124,16 @@ class BackupRepository extends BaseRepository {
         }
       }
 
+      if (d.cash_sessions) {
+        for (const cs of d.cash_sessions as Record<string, unknown>[]) {
+          await db.execute(
+            `INSERT INTO cash_sessions (id, user_id, opening_balance, closing_balance, actual_balance, status, opened_at, closed_at, notes)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9);`,
+            [cs.id, cs.user_id, cs.opening_balance, cs.closing_balance, cs.actual_balance, cs.status, cs.opened_at, cs.closed_at, cs.notes]
+          );
+        }
+      }
+
       if (d.transactions) {
         for (const t of d.transactions as Record<string, unknown>[]) {
           await db.execute(
@@ -154,12 +164,42 @@ class BackupRepository extends BaseRepository {
         }
       }
 
+      if (d.expense_categories) {
+        for (const ec of d.expense_categories as Record<string, unknown>[]) {
+          await db.execute(
+            `INSERT INTO expense_categories (id, name, description, created_at)
+             VALUES ($1, $2, $3, $4);`,
+            [ec.id, ec.name, ec.description, ec.created_at]
+          );
+        }
+      }
+
       if (d.expenses) {
         for (const e of d.expenses as Record<string, unknown>[]) {
           await db.execute(
-            `INSERT INTO expenses (id, category_id, cash_session_id, user_id, amount, description, notes, created_at)
+            `INSERT INTO expenses (id, category_id, cash_session_id, created_by, amount, description, notes, created_at)
              VALUES ($1, $2, $3, $4, $5, $6, $7, $8);`,
-            [e.id, e.category_id, e.cash_session_id, e.user_id, e.amount, e.description, e.notes, e.created_at]
+            [e.id, e.category_id, e.cash_session_id, e.created_by, e.amount, e.description, e.notes, e.created_at]
+          );
+        }
+      }
+
+      if (d.returns) {
+        for (const r of d.returns as Record<string, unknown>[]) {
+          await db.execute(
+            `INSERT INTO returns (id, transaction_id, created_by, total_refund, reason, created_at)
+             VALUES ($1, $2, $3, $4, $5, $6);`,
+            [r.id, r.transaction_id, r.created_by, r.total_refund, r.reason, r.created_at]
+          );
+        }
+      }
+
+      if (d.return_items) {
+        for (const ri of d.return_items as Record<string, unknown>[]) {
+          await db.execute(
+            `INSERT INTO return_items (id, return_id, product_id, quantity, refund_amount)
+             VALUES ($1, $2, $3, $4, $5);`,
+            [ri.id, ri.return_id, ri.product_id, ri.quantity, ri.refund_amount]
           );
         }
       }
@@ -167,7 +207,7 @@ class BackupRepository extends BaseRepository {
       if (d.settings) {
         for (const s of d.settings as Record<string, unknown>[]) {
           await db.execute(
-            `INSERT INTO settings (id, \`key\`, value, description, updated_at)
+            `INSERT INTO settings (id, "key", value, description, updated_at)
              VALUES ($1, $2, $3, $4, $5);`,
             [s.id, s.key, s.value, s.description, s.updated_at]
           );
@@ -326,7 +366,7 @@ export class BackupService {
     if (dateFrom || dateTo) {
       rows = rows.filter((r) => {
         if (!r.datetime) return false;
-        const rowDate = String(r.datetime).substring(0, 10); // Mengambil format YYYY-MM-DD
+        const rowDate = String(r.datetime).substring(0, 10); // Format YYYY-MM-DD
         if (dateFrom && rowDate < dateFrom) return false;
         if (dateTo && rowDate > dateTo) return false;
         return true;
@@ -383,7 +423,7 @@ export class BackupService {
     if (dateFrom || dateTo) {
       rows = rows.filter((r) => {
         if (!r.datetime) return false;
-        const rowDate = String(r.datetime).substring(0, 10); // Mengambil format YYYY-MM-DD
+        const rowDate = String(r.datetime).substring(0, 10); // Format YYYY-MM-DD
         if (dateFrom && rowDate < dateFrom) return false;
         if (dateTo && rowDate > dateTo) return false;
         return true;
