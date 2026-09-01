@@ -28,7 +28,6 @@ interface StockAdjustmentDialogProps {
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
   products: ProductWithCategory[];
-  initialProdId?: string;
   userId?: number;
   onSuccess: () => void;
 }
@@ -37,7 +36,6 @@ export function StockAdjustmentDialog({
   isOpen,
   onOpenChange,
   products,
-  initialProdId,
   userId,
   onSuccess,
 }: StockAdjustmentDialogProps) {
@@ -48,13 +46,10 @@ export function StockAdjustmentDialog({
   const [isSaving, setIsSaving] = React.useState(false);
 
   const handleOpenChange = (open: boolean) => {
-    if (open) {
-      setSelectedProdId(initialProdId || (products[0]?.id.toString() ?? ""));
-      setAdjustType(MovementType.ADJUSTMENT_IN);
-      setQuantity(1);
-      setReason("");
-    }
-
+    setSelectedProdId(selectedProdId);
+    setAdjustType(MovementType.ADJUSTMENT_IN);
+    setQuantity(1);
+    setReason("");
     onOpenChange(open);
   };
 
@@ -96,6 +91,11 @@ export function StockAdjustmentDialog({
       toast.success("Mutasi stok berhasil dicatat.");
       onOpenChange(false);
       onSuccess();
+
+      setSelectedProdId("");
+      setAdjustType(MovementType.ADJUSTMENT_IN);
+      setQuantity(1);
+      setReason("");
     } catch (err) {
       toast.error("Terjadi kesalahan saat mencatat penyesuaian stok.");
       console.error(err);

@@ -41,7 +41,6 @@ export default function InventoryPage() {
   const [selectedType, setSelectedType] = React.useState<string>("all");
 
   const [isAdjustModalOpen, setIsAdjustModalOpen] = React.useState(false);
-  const [selectedProdId, setSelectedProdId] = React.useState<string>("");
 
   // Debounce search query untuk menghemat API Request
   React.useEffect(() => {
@@ -81,15 +80,6 @@ export default function InventoryPage() {
     return () => clearTimeout(timer);
   }, [fetchInventoryData]);
 
-  const handleOpenModal = React.useCallback((prodId?: number) => {
-    if (prodId) {
-      setSelectedProdId(prodId.toString());
-    } else if (products.length > 0) {
-      setSelectedProdId(products[0].id.toString());
-    }
-    setIsAdjustModalOpen(true);
-  }, [products]);
-
   return (
     <div className="space-y-6">
       <PageHeader
@@ -99,7 +89,7 @@ export default function InventoryPage() {
         actions={
           <Button
             size="sm"
-            onClick={() => handleOpenModal()}
+            onClick={() => setIsAdjustModalOpen(true)}
             className="gap-1.5 font-semibold"
           >
             <PlusCircle className="h-4 w-4" />
@@ -122,7 +112,7 @@ export default function InventoryPage() {
         <InventoryHistoryTable
           movements={movements}
           isLoading={isLoading}
-          onOpenAdjustmentModal={() => handleOpenModal()}
+          onOpenAdjustmentModal={() => setIsAdjustModalOpen(true)}
           movementTypeLabels={MOVEMENT_TYPE_LABELS}
         />
       </div>
@@ -131,7 +121,6 @@ export default function InventoryPage() {
         isOpen={isAdjustModalOpen}
         onOpenChange={setIsAdjustModalOpen}
         products={products}
-        initialProdId={selectedProdId}
         userId={session?.userId}
         onSuccess={fetchInventoryData}
       />
