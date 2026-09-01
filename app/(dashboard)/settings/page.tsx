@@ -82,6 +82,7 @@ export default function SettingsPage() {
             setExportDateFrom={s.setExportDateFrom}
             exportDateTo={s.exportDateTo}
             setExportDateTo={s.setExportDateTo}
+            onExportProductsCsv={s.handleExportProductsCsv}
             onExportTransactionsCsv={s.handleExportTransactionsCsv}
             onExportExpensesCsv={s.handleExportExpensesCsv}
           />

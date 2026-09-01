@@ -142,6 +142,16 @@ export function useSettings() {
   }, [exportFilterMode, exportPreset, exportDateFrom, exportDateTo]);
 
   // Handler Export CSV dengan Filter Tanggal
+  const handleExportProductsCsv = React.useCallback(() => {
+    try {
+      // Mengirimkan parameter rentang tanggal ke service
+      backupService.exportProductsCsv();
+      toast.success("Ekspor semua produk yang terdaftar CSV berhasil diunduh.");
+    } catch (err) {
+      toast.error("Gagal mengekspor produk yang terdaftar.");
+      console.error(err);
+    }
+  }, []);
   const handleExportTransactionsCsv = React.useCallback(() => {
     try {
       const { dateFrom, dateTo } = getResolvedExportDates();
@@ -153,7 +163,6 @@ export function useSettings() {
       console.error(err);
     }
   }, [getResolvedExportDates]);
-
   const handleExportExpensesCsv = React.useCallback(() => {
     try {
       const { dateFrom, dateTo } = getResolvedExportDates();
@@ -165,6 +174,7 @@ export function useSettings() {
       console.error(err);
     }
   }, [getResolvedExportDates]);
+
 
   const handleSaveSettings = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -295,6 +305,7 @@ export function useSettings() {
     setExportDateFrom,
     exportDateTo,
     setExportDateTo,
+    handleExportProductsCsv,
     handleExportTransactionsCsv,
     handleExportExpensesCsv,
     handleSaveSettings,

@@ -27,6 +27,7 @@ interface BackupRestoreTabProps {
   setExportDateFrom: (val: string) => void;
   exportDateTo: string;
   setExportDateTo: (val: string) => void;
+  onExportProductsCsv: () => void;
   onExportTransactionsCsv: () => void;
   onExportExpensesCsv: () => void;
 }
@@ -42,6 +43,7 @@ export function BackupRestoreTab({
   setExportDateFrom,
   exportDateTo,
   setExportDateTo,
+  onExportProductsCsv,
   onExportTransactionsCsv,
   onExportExpensesCsv,
 }: BackupRestoreTabProps) {
@@ -103,7 +105,7 @@ export function BackupRestoreTab({
           <Button
             variant="outline"
             size="sm"
-            onClick={() => backupService.exportProductsCsv()}
+            onClick={() => onExportProductsCsv()}
             className="w-full justify-start gap-2 text-xs"
           >
             <FileDown className="h-3.5 w-3.5" />
