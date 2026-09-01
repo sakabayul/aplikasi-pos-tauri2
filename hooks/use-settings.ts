@@ -141,7 +141,19 @@ export function useSettings() {
     return { dateFrom, dateTo };
   }, [exportFilterMode, exportPreset, exportDateFrom, exportDateTo]);
 
-  // Handler Export CSV dengan Filter Tanggal
+  // Handler Export Backup Database
+  const handleExportBackupJson = React.useCallback(() => {
+    try {
+      // Mengirimkan parameter rentang tanggal ke service
+      backupService.exportBackupJson();
+      toast.success("Download File Backup (.json) berhasil.");
+    } catch (err) {
+      toast.error("Gagal download File Backup (.json).");
+      console.error(err);
+    }
+  }, []);
+
+  // Handler Export CSV
   const handleExportProductsCsv = React.useCallback(() => {
     try {
       // Mengirimkan parameter rentang tanggal ke service
@@ -152,6 +164,7 @@ export function useSettings() {
       console.error(err);
     }
   }, []);
+  // Handler Export CSV dengan Filter Tanggal
   const handleExportTransactionsCsv = React.useCallback(() => {
     try {
       const { dateFrom, dateTo } = getResolvedExportDates();
@@ -281,37 +294,39 @@ export function useSettings() {
   };
 
   return {
-    activeTab,
-    setActiveTab,
-    isLoading,
-    isSaving,
-    storeSettings,
-    setStoreSettings,
     users,
+    isSaving,
+    activeTab,
+    isLoading,
     auditLogs,
-    isAddUserOpen,
-    setIsAddUserOpen,
     newUserData,
+    setActiveTab,
+    fileInputRef,
+    storeSettings,
+    isAddUserOpen,
     setNewUserData,
+    setIsAddUserOpen,
+    setStoreSettings,
     isConfirmRestoreOpen,
     setIsConfirmRestoreOpen,
-    fileInputRef,
+
     // Date Filter States & Handlers
-    exportFilterMode,
-    setExportFilterMode,
     exportPreset,
-    setExportPreset,
-    exportDateFrom,
-    setExportDateFrom,
     exportDateTo,
+    exportDateFrom,
+    setExportPreset,
     setExportDateTo,
-    handleExportProductsCsv,
-    handleExportTransactionsCsv,
-    handleExportExpensesCsv,
-    handleSaveSettings,
     handleTestPrint,
+    exportFilterMode,
     handleCreateUser,
     handleFileChange,
+    setExportDateFrom,
+    handleSaveSettings,
+    setExportFilterMode,
     handleExecuteRestore,
+    handleExportBackupJson,
+    handleExportExpensesCsv,
+    handleExportProductsCsv,
+    handleExportTransactionsCsv,
   };
 }

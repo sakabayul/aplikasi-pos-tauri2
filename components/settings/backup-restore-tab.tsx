@@ -12,7 +12,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { backupService } from "@/services/backup/backup.service";
 
 
 interface BackupRestoreTabProps {
@@ -27,6 +26,7 @@ interface BackupRestoreTabProps {
   setExportDateFrom: (val: string) => void;
   exportDateTo: string;
   setExportDateTo: (val: string) => void;
+  onExportBackupJson: () => void;
   onExportProductsCsv: () => void;
   onExportTransactionsCsv: () => void;
   onExportExpensesCsv: () => void;
@@ -43,6 +43,7 @@ export function BackupRestoreTab({
   setExportDateFrom,
   exportDateTo,
   setExportDateTo,
+  onExportBackupJson,
   onExportProductsCsv,
   onExportTransactionsCsv,
   onExportExpensesCsv,
@@ -62,7 +63,7 @@ export function BackupRestoreTab({
         </CardHeader>
         <CardContent className="space-y-3">
           <Button
-            onClick={() => backupService.exportBackupJson()}
+            onClick={() => onExportBackupJson()}
             className="w-full justify-start gap-2 font-bold"
           >
             <FileDown className="h-4 w-4" />
